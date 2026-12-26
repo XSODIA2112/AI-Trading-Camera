@@ -73,8 +73,20 @@ def fetch_forex_candles(
     values = payload["values"]
     if not isinstance(values, list):
         raise MarketProviderError("Twelve Data candle values are not a list.")
+    # Twelve Data can return timezone-naive datetime strings even when
+    # timezone=UTC is requested. Attach UTC explicitly before normalization.
+    utc_rows = []
+    for row in values:
+        if not isinstance(row, dict):
+            utc_rows.append(row)
+            continue
+        normalized_row = dict(row)
+        stamp = normalized_row.get("datetime", normalized_row.get("timestamp", normalized_row.get("time")))
+        if isinstance(stamp, str) and not (stamp.endswith("Z") or "+" in stamp[10:] or "-" in stamp[10:]):
+            normalized_row["datetime"] = stamp + "Z"
+        utc_rows.append(normalized_row)
     try:
-        candles = normalize_candles(list(reversed(values)), max_candles=500)
+        candles = normalize_candles(list(reversed(utc_rows)), max_candles=500)
     except MarketDataError as exc:
         raise MarketProviderError(f"Invalid Twelve Data candle data: {exc}") from exc
 
