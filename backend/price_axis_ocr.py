@@ -12,7 +12,7 @@ import re
 from .price_axis import calibrate_price_axis
 
 
-_NUMBER = re.compile(r"^[-+]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)$")
+_NUMBER = re.compile(r"^[-+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$")
 
 
 def _unavailable(reason: str) -> dict:
