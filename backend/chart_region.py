@@ -1,50 +1,28 @@
-"""Pocket Option chart viewport isolation.
+"""Conservative chart viewport estimates for two supplied Pocket Option layouts.
 
-This is a conservative layout heuristic, not OCR or visual confirmation.
-It returns the central chart panel and deliberately excludes the left navigation,
-right trading controls, browser chrome, and desktop taskbar for the supported
-landscape desktop layout. Other layouts return unavailable rather than guessing.
+These dimension-calibrated profiles are not general computer vision. Unknown
+layouts return unavailable instead of guessing; screenshot-derived OHLC remains
+unsupported.
 """
 
 
-def detect_chart_region(image_width: int, image_height: int) -> dict:
-    """Return a normalized chart-panel ROI for a supported landscape viewport."""
-    if not isinstance(image_width, int) or not isinstance(image_height, int):
-        raise ValueError("Image dimensions must be integers.")
-    if image_width < 800 or image_height < 600:
-        return {
-            "detected": False,
-            "region": None,
-            "method": "unsupported_viewport",
-            "confidence": 0.0,
-            "reason": "Chart-region heuristic requires a landscape desktop screenshot of at least 800x600.",
-        }
+def _unavailable(reason: str, method: str = "unsupported_viewport") -> dict:
+    return {
+        "detected": False,
+        "region": None,
+        "method": method,
+        "confidence": 0.0,
+        "reason": reason,
+        "ohlc_available": False,
+    }
 
-    aspect = image_width / image_height
-    if aspect < 1.25 or aspect > 2.2:
-        return {
-            "detected": False,
-            "region": None,
-            "method": "unsupported_viewport",
-            "confidence": 0.0,
-            "reason": "Viewport aspect ratio is outside the supported landscape desktop range.",
-        }
 
-    # Ratios are calibrated against the supplied Pocket Option desktop screenshot.
-    # Keep a safety margin around the plot; this is not a universal broker layout.
-    left = round(image_width * 0.0333)
-    top = round(image_height * 0.1704)
-    right = round(image_width * 0.6646)
-    bottom = round(image_height * 0.8028)
-    if right - left < 400 or bottom - top < 250:
-        return {
-            "detected": False,
-            "region": None,
-            "method": "invalid_geometry",
-            "confidence": 0.0,
-            "reason": "Estimated chart panel is too small.",
-        }
-
+def _result(width: int, height: int, left: int, top: int, right: int,
+            bottom: int, method: str, confidence: float, reason: str,
+            excluded_ui: list[str]) -> dict:
+    if right <= left or bottom <= top or right - left < 400 or bottom - top < 250:
+        return _unavailable("Estimated chart panel has invalid or insufficient geometry.",
+                            "invalid_geometry")
     return {
         "detected": True,
         "region": {
@@ -52,17 +30,58 @@ def detect_chart_region(image_width: int, image_height: int) -> dict:
             "y": top,
             "width": right - left,
             "height": bottom - top,
-            "x_left": round(left / image_width, 5),
-            "y_top": round(top / image_height, 5),
-            "x_right": round(right / image_width, 5),
-            "y_bottom": round(bottom / image_height, 5),
+            "x_left": round(left / width, 5),
+            "y_top": round(top / height, 5),
+            "x_right": round(right / width, 5),
+            "y_bottom": round(bottom / height, 5),
         },
-        "method": "pocket_option_desktop_layout_heuristic",
-        "confidence": 0.55,
-        "reason": (
-            "Estimated central chart panel from the calibrated Pocket Option desktop layout. "
-            "Confirm the ROI on additional resolutions and themes before using it for signals."
-        ),
-        "excluded_ui": ["browser_chrome", "left_navigation", "right_trade_panel", "desktop_taskbar"],
+        "method": method,
+        "confidence": confidence,
+        "reason": reason,
+        "excluded_ui": excluded_ui,
         "ohlc_available": False,
     }
+
+
+def detect_chart_region(image_width: int, image_height: int) -> dict:
+    """Estimate ROI only for the two supplied desktop screenshot geometries."""
+    if (not isinstance(image_width, int) or isinstance(image_width, bool)
+            or not isinstance(image_height, int) or isinstance(image_height, bool)):
+        raise ValueError("Image dimensions must be integers.")
+    if image_width < 800 or image_height < 600:
+        return _unavailable("Screenshot is below the minimum supported dimensions.")
+
+    aspect = image_width / image_height
+
+    # Original full-browser screenshot: 1920x1080. Browser chrome and taskbar
+    # are present; this profile is deliberately limited to similar aspect ratios.
+    if 1.68 <= aspect <= 1.90 and image_width >= 1600:
+        left = round(image_width * 0.0333)
+        top = round(image_height * 0.1704)
+        right = round(image_width * 0.6646)
+        bottom = round(image_height * 0.8028)
+        return _result(
+            image_width, image_height, left, top, right, bottom,
+            "pocket_option_full_browser_layout_heuristic", 0.55,
+            "Estimated chart panel for the supplied full-browser desktop layout; validate on more resolutions.",
+            ["browser_chrome", "left_navigation", "right_trade_panel", "desktop_taskbar"],
+        )
+
+    # Second supplied screenshot: chart-focused capture at 1500x952, with a
+    # narrow remnant of the right sentiment meter and price scale. The ROI
+    # retains the plot and excludes the toolbar/time-axis margins only.
+    if 1.52 <= aspect <= 1.63 and 1350 <= image_width <= 1700 and 850 <= image_height <= 1100:
+        left = round(image_width * 0.0107)
+        top = round(image_height * 0.1492)
+        right = round(image_width * 0.9413)
+        bottom = round(image_height * 0.9685)
+        return _result(
+            image_width, image_height, left, top, right, bottom,
+            "pocket_option_chart_focused_layout_heuristic", 0.45,
+            "Estimated plot bounds for the supplied chart-focused capture; some price-axis/overlay pixels may remain.",
+            ["top_chart_toolbar", "bottom_time_axis"],
+        )
+
+    return _unavailable(
+        "Screenshot geometry does not match either calibrated Pocket Option layout; ROI was not guessed."
+    )
