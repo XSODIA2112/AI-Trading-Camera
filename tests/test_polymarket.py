@@ -30,6 +30,30 @@ class NormalizeMarketTests(unittest.TestCase):
         self.assertEqual(market["tokens"], [])
         self.assertEqual(market["question"], "Incomplete market")
 
+    def test_polymarket_v2_uses_position_ids(self):
+        market = _normalize_market({
+            "version": "v2",
+            "outcomes": '["Yes", "No"]',
+            "outcomePrices": '["0.7", "0.3"]',
+            "clobTokenIds": '["legacy-yes", "legacy-no"]',
+            "positionIds": '["v2-yes", "v2-no"]',
+        })
+        self.assertEqual(market["version"], "v2")
+        self.assertEqual(
+            [token["token_id"] for token in market["tokens"]],
+            ["v2-yes", "v2-no"],
+        )
+
+    def test_unsupported_market_version_has_no_token_ids(self):
+        market = _normalize_market({
+            "version": "v3",
+            "outcomes": '["Yes", "No"]',
+            "clobTokenIds": '["legacy-yes", "legacy-no"]',
+            "positionIds": '["new-yes", "new-no"]',
+        })
+        self.assertEqual(market["version"], "unsupported")
+        self.assertEqual([token["token_id"] for token in market["tokens"]], ["", ""])
+
     def test_uses_title_when_question_is_missing(self):
         market = _normalize_market({"title": "Fallback title"})
         self.assertEqual(market["question"], "Fallback title")
