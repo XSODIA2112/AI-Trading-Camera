@@ -82,6 +82,15 @@ class OTCProviderTests(unittest.TestCase):
         self.assertEqual(result["count"], 1)
         self.assertEqual(result["symbols"][0]["symbol"], "EURUSD_otc")
 
+    @patch.dict(os.environ, {"OTCHARTS_API_KEY": "test-secret"})
+    @patch("backend.otc_provider.urlopen")
+    def test_missing_gap_metadata_fails_closed(self, mocked):
+        payload = candles_payload()
+        payload.pop("gaps")
+        mocked.return_value = io.BytesIO(json.dumps(payload).encode())
+        with self.assertRaises(OTCProviderError):
+            fetch_otc_candles()
+
     def test_rejects_unsupported_timeframe(self):
         with self.assertRaises(MarketDataError):
             fetch_otc_candles(tf=7)

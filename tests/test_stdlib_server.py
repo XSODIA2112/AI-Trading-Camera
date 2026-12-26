@@ -105,6 +105,17 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertIn("TWELVE_DATA_API_KEY", body["detail"])
 
+    def test_otc_endpoint_requires_server_api_key(self):
+        with patch.dict("os.environ", {}, clear=True):
+            status, body, _ = self.request("/api/otc/candles?symbol=EURUSD_otc&tf=60&limit=40")
+        self.assertEqual(status, 503)
+        self.assertIn("OTCHARTS_API_KEY", body["detail"])
+
+    def test_otc_endpoint_rejects_standard_fx_symbol(self):
+        status, body, _ = self.request("/api/otc/candles?symbol=EUR%2FUSD&tf=60&limit=40")
+        self.assertEqual(status, 400)
+        self.assertIn("_otc", body["detail"])
+
     def test_valid_jpeg_upload_returns_wait_for_unsupported_small_layout(self):
         status, body, _ = self.post_image(make_jpeg())
         self.assertEqual(status, 200)

@@ -70,7 +70,7 @@ def fetch_otc_symbols() -> dict:
                 "symbol": symbol,
                 "name": str(item.get("name") or symbol),
                 "open": item.get("open") if isinstance(item.get("open"), bool) else None,
-                "payout": item.get("payout") if isinstance(item.get("payout"), (int, float)) else None,
+                "payout": item.get("payout") if type(item.get("payout")) in (int, float) else None,
             })
     return {"venue": "otc", "market_type": "POCKET_OPTION_OTC", "count": len(clean), "symbols": clean}
 
@@ -101,13 +101,14 @@ def fetch_otc_candles(
     except MarketDataError as exc:
         raise OTCProviderError(f"OTCharts candle validation failed: {exc}") from exc
 
-    gaps = payload.get("gaps") if isinstance(payload.get("gaps"), dict) else {}
-    try:
-        gap_runs = int(gaps.get("runs", 0))
-        missing_bars = int(gaps.get("missingBars", 0))
-    except (TypeError, ValueError) as exc:
-        raise OTCProviderError("OTCharts returned invalid gap metadata.") from exc
-    if gap_runs < 0 or missing_bars < 0:
+    gaps = payload.get("gaps")
+    if not isinstance(gaps, dict):
+        raise OTCProviderError("OTCharts omitted required gap metadata; continuity cannot be verified.")
+    gap_runs = gaps.get("runs")
+    missing_bars = gaps.get("missingBars")
+    if (isinstance(gap_runs, bool) or not isinstance(gap_runs, int)
+            or isinstance(missing_bars, bool) or not isinstance(missing_bars, int)
+            or gap_runs < 0 or missing_bars < 0):
         raise OTCProviderError("OTCharts returned invalid gap metadata.")
 
     continuous = gap_runs == 0 and missing_bars == 0
