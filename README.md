@@ -10,6 +10,8 @@ A read-only Polymarket market-data dashboard and experimental research toolkit. 
 - Reconnect the live feed with capped exponential backoff and send the documented application heartbeat.
 - Analyze visible order-book depth and spread with a transparent, conservative heuristic.
 - Backtest a separate long-only momentum baseline using actual historical token-price samples from Polymarket Data API v2 `/v2/prices-history`.
+- Normalize outcome token identifiers according to market version: `clobTokenIds` for V1 and `positionIds` for V2.
+- Provide an optional manual live smoke test for Gamma, CLOB order books, and Data API v2.
 - Show trade-by-trade results, win rate, net P/L, ROI, profit factor, and maximum drawdown.
 - Configure date range, historical sampling fidelity, momentum lookback/threshold, holding period, stake, fees, and slippage.
 - Include unit tests and GitHub Actions CI.
@@ -17,7 +19,7 @@ A read-only Polymarket market-data dashboard and experimental research toolkit. 
 ## Requirements
 
 - Python 3.11+
-- No third-party Python packages required for the backend.
+- No third-party Python packages required for the backend or tests.
 
 ## Run
 
@@ -87,7 +89,7 @@ python -m compileall -q backend tests
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs these checks for pushes to `polymarket-v1` and pull requests targeting `main`.
+GitHub Actions runs compile and unit checks for pushes to `polymarket-v1` and pull requests targeting `main`. To test the live public APIs manually, run `python -m scripts.smoke_polymarket` locally or trigger the workflow manually from the GitHub Actions tab. The smoke test is separate from normal CI to avoid making every unit-test run depend on external API availability.
 
 ## Roadmap
 
