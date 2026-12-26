@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from .market_data import MarketDataError, normalize_candles
+from .technical_analysis import analyze_candles
 
 
 BASE_URL = "https://api.twelvedata.com/time_series"
@@ -90,6 +91,7 @@ def fetch_forex_candles(
     except MarketDataError as exc:
         raise MarketProviderError(f"Invalid Twelve Data candle data: {exc}") from exc
 
+    analysis = analyze_candles(candles)
     return {
         "source": "Twelve Data",
         "market_type": "FOREX_STANDARD",
@@ -98,6 +100,9 @@ def fetch_forex_candles(
         "timezone": "UTC",
         "count": len(candles),
         "candles": candles,
+        "indicators": analysis.get("indicators", {}),
+        "analysis_ready": analysis.get("ready", False),
+        "analysis_reason": analysis.get("reason", ""),
         "otc": False,
         "notice": "Standard spot-FX provider data. This is not Pocket Option OTC data.",
     }
