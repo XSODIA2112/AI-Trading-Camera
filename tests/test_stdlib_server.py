@@ -79,6 +79,18 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(body["status"], "ok")
         self.assertEqual(body["decision"], "WAIT")
 
+    def test_market_endpoint_rejects_otc_like_symbol(self):
+        status, body, _ = self.request("/api/market/candles?symbol=OTC%2FEUR&interval=1min&outputsize=40")
+        self.assertEqual(status, 400)
+        self.assertIn("BASE/QUOTE", body["detail"])
+
+    def test_market_endpoint_requires_provider_api_key(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {}, clear=True):
+            status, body, _ = self.request("/api/market/candles?symbol=EUR%2FUSD&interval=1min&outputsize=40")
+        self.assertEqual(status, 503)
+        self.assertIn("TWELVE_DATA_API_KEY", body["detail"])
+
     def test_valid_jpeg_upload_returns_wait(self):
         status, body, _ = self.post_image(b"\xff\xd8\xff" + b"camera-frame")
         self.assertEqual(status, 200)
