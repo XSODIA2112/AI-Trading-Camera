@@ -59,7 +59,7 @@ def normalize_candles(
     for index, row in enumerate(rows):
         if not isinstance(row, Mapping):
             raise MarketDataError(f"Candle at index {index} is not an object.")
-        timestamp = _timestamp(row.get("timestamp", row.get("time")))
+        timestamp = _timestamp(row.get("timestamp", row.get("datetime", row.get("time"))))
         if timestamp <= previous_timestamp:
             raise MarketDataError("Candle timestamps must be unique and oldest-first.")
         opening = _number(row, "open")
