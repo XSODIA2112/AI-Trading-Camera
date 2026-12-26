@@ -7,6 +7,7 @@ const toggleAnalysis = document.querySelector("#toggleAnalysis");
 const statusText = document.querySelector("#status");
 const details = document.querySelector("#details");
 const indicatorsText = document.querySelector("#indicators");
+const chartStatus = document.querySelector("#chartStatus");
 const lastFrame = document.querySelector("#lastFrame");
 
 let stream = null;
@@ -62,6 +63,10 @@ async function sendFrame() {
     document.querySelector(".decision").textContent = result.decision;
     setStatus(result.reason || "Frame received.");
     details.textContent = "Entry: unavailable · Duration: unavailable · Confidence: unavailable";
+    const chart = result.chart || {};
+    chartStatus.textContent = chart.detected
+      ? "Visual chart regions: " + (chart.count || 0) + " candidate candles. " + (chart.reason || "")
+      : "Chart inspection: " + (chart.reason || "No chart regions detected.");
     const values = result.indicators || {};
     const names = Object.keys(values);
     indicatorsText.textContent = names.length
