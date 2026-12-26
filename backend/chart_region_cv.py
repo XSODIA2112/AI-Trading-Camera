@@ -78,11 +78,20 @@ def detect_chart_region_from_image(image_bytes: bytes) -> dict:
 
         vertical_support = [
             line for line in vertical
-            if left - width * 0.03 <= line[0] <= right + width * 0.03
-            and line[2] - line[1] >= (bottom - top) * 0.35
+            if line[2] - line[1] >= (bottom - top) * 0.35
         ]
-        if len(vertical_support) < 2:
-            return _unavailable("Horizontal grid lines lack independent vertical boundary evidence.")
+        left_boundary = [
+            line for line in vertical_support
+            if abs(line[0] - left) <= width * 0.03
+        ]
+        right_boundary = [
+            line for line in vertical_support
+            if abs(line[0] - right) <= width * 0.03
+        ]
+        if not left_boundary or not right_boundary:
+            return _unavailable(
+                "Horizontal grid lines need independent vertical evidence at both plot boundaries."
+            )
 
         # Require repeated, reasonably distributed gridlines, not one large box.
         gaps = [gridlines[i + 1][2] - gridlines[i][2]
@@ -99,7 +108,7 @@ def detect_chart_region_from_image(image_bytes: bytes) -> dict:
         x, y = max(0, round(left * sx)), max(0, round(top * sy))
         r, b = min(original_width, round(right * sx)), min(original_height, round(bottom * sy))
         confidence = min(0.90, 0.68 + min(0.12, (len(gridlines) - 5) * 0.02)
-                         + min(0.08, (len(vertical_support) - 2) * 0.02))
+                         + min(0.08, (len(left_boundary) + len(right_boundary) - 2) * 0.02))
         return {
             "detected": True,
             "region": {
