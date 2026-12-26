@@ -27,8 +27,29 @@ class ChartDetectionTests(unittest.TestCase):
         self.assertTrue(result["detected"])
         self.assertGreaterEqual(result["count"], 5)
         self.assertFalse(result["price_levels_available"])
+        self.assertFalse(result["ohlc_available"])
         self.assertEqual(result["coordinate_system"], "normalized_image_pixels")
         self.assertEqual(len(result["visual_candles"]), result["count"])
+
+    def test_reports_body_and_wick_geometry_separately(self):
+        result = detect_chart(synthetic_chart())
+        candle = result["visual_candles"][0]
+        self.assertLess(candle["wick_top"], candle["body_top"])
+        self.assertLess(candle["body_top"], candle["body_bottom"])
+        self.assertLess(candle["body_bottom"], candle["wick_bottom"])
+        self.assertLess(candle["x_left"], candle["x_right"])
+        self.assertIn(candle["direction_color"], {"bullish", "bearish"})
+
+    def test_wide_buy_sell_style_controls_are_not_counted_as_candles(self):
+        image = Image.new("RGB", (320, 180), (20, 24, 32))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((250, 35, 305, 85), fill=(30, 190, 120))
+        draw.rectangle((250, 100, 305, 155), fill=(225, 70, 75))
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        result = detect_chart(output.getvalue())
+        self.assertFalse(result["detected"])
+        self.assertEqual(result["count"], 0)
 
     def test_rejects_plain_image_as_chart(self):
         image = Image.new("RGB", (320, 180), (25, 25, 25))
@@ -44,6 +65,7 @@ class ChartDetectionTests(unittest.TestCase):
         image.save(output, format="PNG")
         result = detect_chart(output.getvalue())
         self.assertFalse(result["detected"])
+        self.assertEqual(result["count"], 0)
 
 
 if __name__ == "__main__":
