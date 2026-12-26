@@ -3,6 +3,9 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .market_provider import MarketProviderError, fetch_forex_candles
+from .market_data import MarketDataError
+
 from .camera import inspect_image
 from .chart_detection import detect_chart
 from .technical_analysis import analyze_candles
@@ -18,6 +21,16 @@ app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 @app.get("/")
 def home():
     return FileResponse(FRONTEND / "index.html")
+
+@app.get("/api/market/candles")
+def market_candles(symbol: str = "EUR/USD", interval: str = "1min", outputsize: int = 100):
+    try:
+        return fetch_forex_candles(symbol, interval, outputsize)
+    except MarketDataError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except MarketProviderError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
 
 @app.get("/api/health")
 def health():
