@@ -74,7 +74,7 @@ def _analyze_image(image_data: bytes, image_type: str) -> dict:
             "detected": chart.get("detected", False),
             "count": chart.get("count", 0),
             "visual_candles": chart.get("visual_candles", []),
-            "coordinate_system": chart.get("coordinate_system", "normalized_original_image"),
+            "coordinate_system": chart.get("coordinate_system", "normalized_exif_oriented_image"),
             "price_levels_available": chart.get("price_levels_available", False),
             "ohlc_available": chart.get("ohlc_available", False),
             "roi_applied": chart.get("roi_applied", False),
