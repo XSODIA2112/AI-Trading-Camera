@@ -53,9 +53,9 @@ The FastAPI dependency set is optional; it is not needed for the recommended Ter
 
 ## Screenshot layout calibration
 
-The current Pocket Option ROI profiles are conservative estimates, not universal layout detection. The photographed 1280x720 sample is assigned confidence 0.30; the chart-focused 1500x952 profile is 0.45. Both are below the 0.50 pixel-inspection threshold, so the API reports the estimated region but deliberately skips candle-pixel inspection and returns WAIT. The supplied 1920x1080 desktop profile is 0.55 and may be inspected inside its estimated ROI only. These confidence values are engineering gates, not statistically validated probabilities.
+The current Pocket Option ROI profiles are conservative estimates, not universal layout detection. Two photographed 1280x720 samples now show that identical image dimensions can contain different screen framing and chart bounds. The 1280x720 profile is therefore assigned confidence 0.30; the chart-focused 1500x952 profile is 0.45. Both are below the 0.50 pixel-inspection threshold, so the API reports the estimated region but deliberately skips candle-pixel inspection and returns WAIT. The supplied 1920x1080 desktop profile is 0.55 and may be inspected inside its estimated ROI only. These confidence values are engineering gates, not statistically validated probabilities.
 
-A single camera photograph does not establish reliable perspective correction. Other camera angles, zoom levels, browser scaling, display sizes, and resolutions remain unsupported until separately calibrated and tested. Do not interpret an accepted image upload as proof that its chart layout is supported.
+The two camera samples are evidence that resolution-only ROI selection is insufficient; neither establishes reliable perspective correction or a reusable camera-photo calibration. Other camera angles, framing, zoom levels, browser scaling, display sizes, and resolutions remain unsupported until chart bounds can be detected from image content and validated across samples. Do not interpret an accepted image upload as proof that its chart layout is supported.
 
 ## Important limitations
 
