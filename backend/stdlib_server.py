@@ -20,6 +20,7 @@ from .otc_provider import OTCProviderError, fetch_otc_candles, fetch_otc_symbols
 from .camera import inspect_image
 from .chart_detection import detect_chart, skip_chart_detection
 from .chart_region import MIN_ROI_CONFIDENCE, detect_chart_region
+from .chart_region_cv import detect_chart_region_from_image
 from .technical_analysis import analyze_candles
 from .signal_engine import make_signal
 from .security import MAX_IMAGE_BYTES
@@ -38,7 +39,9 @@ def _analyze_image(image_data: bytes, image_type: str) -> dict:
         raise ValueError(check.reason)
 
     if isinstance(check.width, int) and isinstance(check.height, int):
-        chart_region = detect_chart_region(check.width, check.height)
+        content_region = detect_chart_region_from_image(image_data)
+        chart_region = (content_region if content_region.get("confidence", 0.0) >= MIN_ROI_CONFIDENCE
+                        else detect_chart_region(check.width, check.height))
     else:
         chart_region = {
             "detected": False,
