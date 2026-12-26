@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
+from statistics import median
 
 
 class BacktestError(ValueError):
@@ -71,6 +72,11 @@ def run_momentum_backtest(
         else:
             deduped.append(point)
     points = deduped
+    sample_gaps = [
+        points[index]["t"] - points[index - 1]["t"]
+        for index in range(1, len(points))
+        if points[index]["t"] > points[index - 1]["t"]
+    ]
     if len(points) < lookback + hold_bars + 1:
         raise BacktestError(
             f"Not enough valid history: need at least {lookback + hold_bars + 1} points; got {len(points)}"
@@ -185,6 +191,8 @@ def run_momentum_backtest(
             "end_timestamp": points[-1]["t"],
             "start_utc": datetime.fromtimestamp(points[0]["t"], timezone.utc).isoformat(),
             "end_utc": datetime.fromtimestamp(points[-1]["t"], timezone.utc).isoformat(),
+            "median_sample_interval_seconds": median(sample_gaps) if sample_gaps else None,
+            "max_sample_gap_seconds": max(sample_gaps) if sample_gaps else None,
         },
         "metrics": {
             "trades": count,
