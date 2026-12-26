@@ -1,5 +1,6 @@
 const marketsEl = document.querySelector("#markets");
 const detailEl = document.querySelector("#detail");
+const backtestEl = document.querySelector("#backtest-result");
 const searchEl = document.querySelector("#search");
 const countEl = document.querySelector("#market-count");
 const connectionEl = document.querySelector("#connection");
@@ -46,7 +47,11 @@ function renderMarkets() {
         <button class="outcome yes" data-token="${escapeHtml(yes?.token_id || "")}" data-market="${escapeHtml(m.id)}">YES <b>${yesPrice}</b></button>
         <button class="outcome no" data-token="${escapeHtml(no?.token_id || "")}" data-market="${escapeHtml(m.id)}">NO <b>${noPrice}</b></button>
       </div>
-      <div class="market-foot"><span>Liquidity: $${fmt(m.liquidity)}</span><button class="analyze" data-token="${escapeHtml(yes?.token_id || "")}" data-question="${escapeHtml(m.question)}">Analyze YES book →</button></div>
+      <div class="market-foot"><span>Liquidity: ${fmt(m.liquidity)}</span><button class="analyze" data-token="${escapeHtml(yes?.token_id || "")}" data-question="${escapeHtml(m.question)}">Analyze YES book →</button></div>
+      <div class="backtest-actions">
+        <button class="backtest" data-token="${escapeHtml(yes?.token_id || "")}" data-outcome="YES" data-question="${escapeHtml(m.question)}">Backtest YES</button>
+        <button class="backtest" data-token="${escapeHtml(no?.token_id || "")}" data-outcome="NO" data-question="${escapeHtml(m.question)}">Backtest NO</button>
+      </div>
     </article>`;
   }).join("") || '<div class="empty">No markets match this search.</div>';
 }
@@ -152,6 +157,79 @@ async function loadMarkets() {
     marketsEl.innerHTML = '<div class="empty error">' + escapeHtml(error.message) + "</div>";
   }
 }
+function utcTimestampDaysAgo(days) {
+  return Math.floor(Date.now() / 1000) - days * 86400;
+}
+function readBacktestSettings() {
+  const value = id => document.querySelector(id).value;
+  return {
+    days: Number(value("#bt-days")), fidelity: Number(value("#bt-fidelity")),
+    lookback: Number(value("#bt-lookback")), threshold_pct: Number(value("#bt-threshold")),
+    hold_bars: Number(value("#bt-hold")), stake_usd: Number(value("#bt-stake")),
+    fee_bps: Number(value("#bt-fee")), slippage_bps: Number(value("#bt-slippage"))
+  };
+}
+async function runBacktest(tokenId, outcome, question) {
+  if (!tokenId) {
+    backtestEl.classList.remove("hidden");
+    backtestEl.textContent = "This market has no token ID for the selected outcome.";
+    return;
+  }
+  const settings = readBacktestSettings();
+  if (!Number.isInteger(settings.days) || settings.days < 2 || settings.days > 366) {
+    alert("Days back must be between 2 and 366.");
+    return;
+  }
+  backtestEl.classList.remove("hidden");
+  backtestEl.innerHTML = '<p class="muted">Downloading real Polymarket historical prices and running the backtest…</p>';
+  const params = new URLSearchParams({
+    token_id: tokenId, outcome,
+    start_ts: String(utcTimestampDaysAgo(settings.days)),
+    end_ts: String(Math.floor(Date.now() / 1000)),
+    fidelity: String(settings.fidelity), lookback: String(settings.lookback),
+    threshold_pct: String(settings.threshold_pct), hold_bars: String(settings.hold_bars),
+    stake_usd: String(settings.stake_usd), fee_bps: String(settings.fee_bps),
+    slippage_bps: String(settings.slippage_bps)
+  });
+  try {
+    const result = await api("/api/backtest?" + params.toString());
+    const m = result.metrics;
+    const money = value => "$" + Number(value || 0).toFixed(2);
+    const trades = result.trades || [];
+    const rows = trades.map(t => '<tr><td>' +
+      new Date(t.entry_time*1000).toISOString().replace("T"," ").slice(0,16) +
+      '</td><td>' + new Date(t.exit_time*1000).toISOString().replace("T"," ").slice(0,16) +
+      '</td><td>' + Number(t.entry_price).toFixed(4) + '</td><td>' +
+      Number(t.exit_price).toFixed(4) + '</td><td>' + money(t.pnl_usd) +
+      '</td><td>' + escapeHtml(t.result) + '</td></tr>').join("");
+    const warnings = result.warnings.map(w => '<li>' + escapeHtml(w) + '</li>').join("");
+    backtestEl.innerHTML = '<div class="detail-head"><div><p class="eyebrow">HISTORICAL BACKTEST · ' +
+      escapeHtml(outcome) + '</p><h2>' + escapeHtml(question) + '</h2><p class="fine">' +
+      escapeHtml(result.strategy) + ' · ' + result.data.valid_points +
+      ' historical samples · ' + result.data.fidelity_minutes +
+      '-minute fidelity</p></div><span class="decision wait">RESEARCH ONLY</span></div>' +
+      '<div class="metrics">' +
+      '<div><small>Net P/L</small><b>' + money(m.total_pnl_usd) + '</b></div>' +
+      '<div><small>ROI</small><b>' + Number(m.roi_pct).toFixed(2) + '%</b></div>' +
+      '<div><small>Win rate</small><b>' + Number(m.win_rate_pct).toFixed(1) + '%</b></div>' +
+      '<div><small>Trades</small><b>' + m.trades + '</b></div>' +
+      '<div><small>Wins / losses</small><b>' + m.wins + ' / ' + m.losses + '</b></div>' +
+      '<div><small>Profit factor</small><b>' + (m.profit_factor == null ? "—" : m.profit_factor) + '</b></div>' +
+      '<div><small>Max drawdown</small><b>' + money(m.max_drawdown_usd) + '</b></div>' +
+      '<div><small>Avg. trade P/L</small><b>' + money(m.average_trade_pnl_usd) + '</b></div></div>' +
+      '<p class="fine">Period: ' + escapeHtml(result.data.start_utc) + ' to ' +
+      escapeHtml(result.data.end_utc) + '. Entry is next sample after signal; exit is ' +
+      result.assumptions.holding_points + ' samples later.</p>' +
+      '<div class="trade-table-wrap"><table class="trade-table"><thead><tr><th>Entry (UTC)</th><th>Exit (UTC)</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Result</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="6">No trades triggered for these settings.</td></tr>') +
+      '</tbody></table></div><div class="warnings"><strong>Important limitations</strong><ul>' +
+      warnings + '</ul></div>';
+    backtestEl.scrollIntoView({behavior:"smooth", block:"start"});
+  } catch (error) {
+    backtestEl.innerHTML = '<p class="error">' + escapeHtml(error.message) + '</p>';
+  }
+}
+
 async function analyze(tokenId, question, outcome = "YES") {
   if (!tokenId) { detailEl.classList.remove("hidden"); detailEl.textContent = "No outcome token ID is available for this market."; return; }
   detailEl.classList.remove("hidden");
@@ -179,6 +257,7 @@ marketsEl.addEventListener("click", event => {
   const button = event.target.closest("button[data-token]");
   if (!button) return;
   if (button.classList.contains("analyze")) analyze(button.dataset.token, button.dataset.question);
+  else if (button.classList.contains("backtest")) runBacktest(button.dataset.token, button.dataset.outcome, button.dataset.question);
   else { const outcome = button.classList.contains("yes") ? "YES" : "NO"; analyze(button.dataset.token, button.closest(".market").querySelector("h3").textContent + " — " + outcome, outcome); }
 });
 searchEl.addEventListener("input", renderMarkets);
