@@ -49,7 +49,6 @@ async def analyze(frame: UploadFile = File(...)):
     if not check.valid:
         raise HTTPException(status_code=400, detail=check.reason)
 
-    chart = detect_chart(data)
     chart_region = (
         detect_chart_region(check.width, check.height)
         if isinstance(check.width, int) and isinstance(check.height, int)
@@ -59,7 +58,14 @@ async def analyze(frame: UploadFile = File(...)):
             "method": "image_dimensions_unavailable",
             "confidence": 0.0,
             "reason": "Image dimensions are unavailable; chart region was not guessed.",
+            "ohlc_available": False,
         }
+    )
+    # Fail closed: never scan the full screenshot when no supported ROI exists.
+    chart = detect_chart(
+        data,
+        roi=chart_region.get("region"),
+        require_roi=True,
     )
     technical = analyze_candles(chart.get("candles", []))
     signal = make_signal(chart, technical)
@@ -73,9 +79,10 @@ async def analyze(frame: UploadFile = File(...)):
             "detected": chart.get("detected", False),
             "count": chart.get("count", 0),
             "visual_candles": chart.get("visual_candles", []),
-            "coordinate_system": chart.get("coordinate_system", "normalized_image_pixels"),
+            "coordinate_system": chart.get("coordinate_system", "normalized_original_image"),
             "price_levels_available": chart.get("price_levels_available", False),
             "ohlc_available": chart.get("ohlc_available", False),
+            "roi_applied": chart.get("roi_applied", False),
             "region": chart_region,
             "reason": chart.get("reason", "Chart inspection unavailable."),
         },
