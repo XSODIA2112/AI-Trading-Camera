@@ -14,7 +14,7 @@ class ChartRegionTests(unittest.TestCase):
         self.assertAlmostEqual(region["x_right"], 1276 / 1920, places=5)
         self.assertEqual(region["y"] + region["height"], 867)
         self.assertAlmostEqual(region["y_bottom"], 867 / 1080, places=5)
-        self.assertEqual(result["method"], "pocket_option_full_browser_layout_heuristic")
+        self.assertEqual(result["method"], "pocket_option_full_browser_layout_1920x1080_sample")
         self.assertFalse(result["ohlc_available"])
         self.assertIn("right_trade_panel", result["excluded_ui"])
 
@@ -48,6 +48,12 @@ class ChartRegionTests(unittest.TestCase):
         })
         self.assertFalse(result["ohlc_available"])
         self.assertIn("right_trade_panel", result["excluded_ui"])
+
+    def test_rejects_unseen_desktop_resolution_with_matching_aspect_ratio(self):
+        result = detect_chart_region(2560, 1440)
+        self.assertFalse(result["detected"])
+        self.assertIsNone(result["region"])
+        self.assertEqual(result["confidence"], 0.0)
 
     def test_rejects_nearby_unseen_camera_photo_resolution(self):
         result = detect_chart_region(1280, 721)
