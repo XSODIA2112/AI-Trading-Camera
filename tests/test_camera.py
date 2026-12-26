@@ -33,7 +33,7 @@ class CameraTests(unittest.TestCase):
         self.assertEqual((result.width, result.height), (64, 48))
 
     def test_fake_jpeg_signature_is_rejected(self):
-        result = inspect_image(b"\\xff\\xd8\\xff" + b"not-a-real-jpeg")
+        result = inspect_image(b"\xff\xd8\xff" + b"not-a-real-jpeg")
         self.assertFalse(result.valid)
         self.assertEqual(result.image_format, "jpeg")
         self.assertIn("could not be fully decoded", result.reason)
