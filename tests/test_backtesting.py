@@ -23,6 +23,8 @@ class MomentumBacktestTests(unittest.TestCase):
         self.assertEqual(trade["entry_time"], 400)
         self.assertEqual(trade["exit_time"], 600)
         self.assertGreater(trade["pnl_usd"], 0)
+        self.assertEqual(result["data"]["median_sample_interval_seconds"], 100)
+        self.assertEqual(result["data"]["max_sample_gap_seconds"], 100)
 
     def test_costs_reduce_profit(self):
         history = [
@@ -45,6 +47,8 @@ class MomentumBacktestTests(unittest.TestCase):
         ]
         result = run_momentum_backtest(history, lookback=1, threshold_pct=1, hold_bars=1)
         self.assertEqual(result["data"]["valid_points"], 5)
+        self.assertEqual(result["data"]["median_sample_interval_seconds"], 1)
+        self.assertEqual(result["data"]["max_sample_gap_seconds"], 1)
 
     def test_bad_prices_are_ignored(self):
         history = [
