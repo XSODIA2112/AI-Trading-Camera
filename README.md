@@ -46,7 +46,7 @@ The FastAPI dependency set is optional; it is not needed for the recommended Ter
 
 ## Important limitations
 
-A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The current version does not recognize candle OHLC or compute validated indicators. The standard-library server validates image signatures but does not decode image pixels. Do not use its output as trading advice.
+A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The camera pipeline does not yet extract candle OHLC from images. The technical-analysis module can calculate SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 when it receives at least 35 validated OHLC candles from a trusted source; these calculations are not currently populated by camera images. The standard-library server validates image signatures but does not decode image pixels. The signal engine remains fail-safe and returns WAIT. Do not use its output as trading advice.
 
 No Forex feed is treated as Pocket Option OTC data. No broker login, account credentials, or automatic trading are used.
 
