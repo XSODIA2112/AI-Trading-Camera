@@ -43,5 +43,34 @@ class OpenCVChartRegionTests(unittest.TestCase):
         self.assertEqual(result["confidence"], 0.0)
 
 
+    def test_rejects_horizontal_lines_without_vertical_boundaries(self):
+        image = Image.new("RGB", (900, 600), (20, 22, 25))
+        draw = ImageDraw.Draw(image)
+        for y in range(120, 480, 55):
+            draw.line((90, y, 810, y), fill=(180, 180, 180), width=2)
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        result = detect_chart_region_from_image(buffer.getvalue())
+        self.assertFalse(result["detected"])
+        self.assertIsNone(result["region"])
+        self.assertEqual(result["confidence"], 0.0)
+
+    def test_exif_orientation_is_applied_before_roi_coordinates(self):
+        upright = Image.open(BytesIO(make_synthetic_chart())).convert("RGB")
+        encoded = upright.rotate(90)
+        exif = Image.Exif()
+        exif[274] = 6  # Rotate encoded pixels 90 degrees clockwise for display.
+        buffer = BytesIO()
+        encoded.save(buffer, format="PNG", exif=exif)
+        result = detect_chart_region_from_image(buffer.getvalue())
+        self.assertTrue(result["detected"], result["reason"])
+        region = result["region"]
+        self.assertGreaterEqual(region["x"], 65)
+        self.assertLessEqual(region["x"], 100)
+        self.assertGreaterEqual(region["y"], 90)
+        self.assertLessEqual(region["y"], 120)
+        self.assertGreater(region["width"], region["height"])
+
+
 if __name__ == "__main__":
     unittest.main()
