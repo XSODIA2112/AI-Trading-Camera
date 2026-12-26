@@ -195,6 +195,14 @@ async function runBacktest(tokenId, outcome, question) {
     const result = await api("/api/backtest?" + params.toString());
     const m = result.metrics;
     const money = value => "$" + Number(value || 0).toFixed(2);
+    const duration = value => {
+      const seconds = Number(value);
+      if (!Number.isFinite(seconds)) return "—";
+      if (seconds < 3600) return Math.round(seconds / 60) + "m";
+      if (seconds < 86400) return (seconds / 3600).toFixed(1) + "h";
+      return (seconds / 86400).toFixed(1) + "d";
+    };
+    const actualCoverage = result.data.end_timestamp - result.data.start_timestamp;
     const trades = result.trades || [];
     const rows = trades.map(t => '<tr><td>' +
       new Date(t.entry_time*1000).toISOString().replace("T"," ").slice(0,16) +
@@ -207,7 +215,10 @@ async function runBacktest(tokenId, outcome, question) {
       escapeHtml(outcome) + '</p><h2>' + escapeHtml(question) + '</h2><p class="fine">' +
       escapeHtml(result.strategy) + ' · ' + result.data.valid_points +
       ' historical samples · ' + result.data.fidelity_minutes +
-      '-minute fidelity</p></div><span class="decision wait">RESEARCH ONLY</span></div>' +
+      '-minute requested fidelity · actual coverage ' + duration(actualCoverage) +
+      ' · median sample gap ' + duration(result.data.median_sample_interval_seconds) +
+      ' · largest gap ' + duration(result.data.max_sample_gap_seconds) +
+      '</p></div><span class="decision wait">RESEARCH ONLY</span></div>' +
       '<div class="metrics">' +
       '<div><small>Net P/L</small><b>' + money(m.total_pnl_usd) + '</b></div>' +
       '<div><small>ROI</small><b>' + Number(m.roi_pct).toFixed(2) + '%</b></div>' +
@@ -223,7 +234,9 @@ async function runBacktest(tokenId, outcome, question) {
       '<div><small>Buy-and-hold P/L</small><b>' + money(result.benchmarks.buy_and_hold_pnl_usd) + '</b></div>' +
       '<div><small>Buy-and-hold ROI</small><b>' + Number(result.benchmarks.buy_and_hold_roi_pct).toFixed(2) + '%</b></div></div>' +
       '<p class="fine">Drawdown is measured on realized closed-trade equity; open-position mark-to-market drawdown is not modeled.</p>' +
-      '<p class="fine">Period: ' + escapeHtml(result.data.start_utc) + ' to ' +
+      '<p class="fine">Requested: ' + escapeHtml(result.data.requested_start_utc) + ' to ' +
+      escapeHtml(result.data.requested_end_utc) + ' (' + result.data.requested_days +
+      ' days). Actual samples: ' + escapeHtml(result.data.start_utc) + ' to ' +
       escapeHtml(result.data.end_utc) + '. Entry is next sample after signal; exit is ' +
       result.assumptions.holding_points + ' samples later.</p>' +
       '<div class="trade-table-wrap"><table class="trade-table"><thead><tr><th>Entry (UTC)</th><th>Exit (UTC)</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Result</th></tr></thead><tbody>' +
