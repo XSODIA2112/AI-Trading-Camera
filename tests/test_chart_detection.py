@@ -51,6 +51,16 @@ class ChartDetectionTests(unittest.TestCase):
         self.assertFalse(result["detected"])
         self.assertEqual(result["count"], 0)
 
+    def test_rejects_tall_narrow_sentiment_meter_as_candle(self):
+        image = Image.new("RGB", (320, 180), (20, 24, 32))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((280, 20, 287, 155), fill=(30, 190, 120))
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        result = detect_chart(output.getvalue())
+        self.assertFalse(result["detected"])
+        self.assertEqual(result["count"], 0)
+
     def test_rejects_plain_image_as_chart(self):
         image = Image.new("RGB", (320, 180), (25, 25, 25))
         output = io.BytesIO()
