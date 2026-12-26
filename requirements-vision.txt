@@ -1,0 +1,3 @@
+# Optional image-pixel inspection for chart screenshots.
+# The HTTP server and camera upload path still work without this package.
+Pillow>=10.0,<13
