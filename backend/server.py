@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -66,8 +67,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 result["market"] = {"token_id": token_id, "outcome": params.get("outcome", [""])[0]}
                 result["data"]["fidelity_minutes"] = fidelity
-                result["data"]["requested_start_utc"] = __import__("datetime").datetime.fromtimestamp(start_ts, __import__("datetime").timezone.utc).isoformat()
-                result["data"]["requested_end_utc"] = __import__("datetime").datetime.fromtimestamp(end_ts, __import__("datetime").timezone.utc).isoformat()
+                result["data"]["requested_start_utc"] = datetime.fromtimestamp(start_ts, timezone.utc).isoformat()
+                result["data"]["requested_end_utc"] = datetime.fromtimestamp(end_ts, timezone.utc).isoformat()
                 result["data"]["requested_days"] = round((end_ts - start_ts) / 86400, 2)
                 return self._send(200, result)
             if parsed.path in ("/", "/index.html"):
