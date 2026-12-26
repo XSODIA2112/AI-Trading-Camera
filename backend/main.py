@@ -10,6 +10,7 @@ from .otc_provider import OTCProviderError, fetch_otc_candles, fetch_otc_symbols
 from .camera import inspect_image
 from .chart_detection import detect_chart, skip_chart_detection
 from .chart_region import MIN_ROI_CONFIDENCE, detect_chart_region
+from .chart_region_cv import detect_chart_region_from_image
 from .technical_analysis import analyze_candles
 from .signal_engine import make_signal
 from .security import MAX_IMAGE_BYTES
@@ -68,10 +69,12 @@ async def analyze(frame: UploadFile = File(...)):
     if not check.valid:
         raise HTTPException(status_code=400, detail=check.reason)
 
-    chart_region = (
-        detect_chart_region(check.width, check.height)
-        if isinstance(check.width, int) and isinstance(check.height, int)
-        else {
+    if isinstance(check.width, int) and isinstance(check.height, int):
+        content_region = detect_chart_region_from_image(data)
+        chart_region = (content_region if content_region.get("confidence", 0.0) >= MIN_ROI_CONFIDENCE
+                        else detect_chart_region(check.width, check.height))
+    else:
+        chart_region = {
             "detected": False,
             "region": None,
             "method": "image_dimensions_unavailable",
