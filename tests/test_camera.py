@@ -32,6 +32,17 @@ class CameraTests(unittest.TestCase):
         self.assertEqual(result.image_format, "png")
         self.assertEqual((result.width, result.height), (64, 48))
 
+    def test_jpeg_exif_orientation_is_applied_to_reported_dimensions(self):
+        output = io.BytesIO()
+        image = Image.new("RGB", (64, 48), (40, 80, 120))
+        exif = Image.Exif()
+        exif[274] = 6  # Rotate 90 degrees clockwise for display.
+        image.save(output, format="JPEG", exif=exif)
+        result = inspect_image(output.getvalue())
+        self.assertTrue(result.valid)
+        self.assertEqual((result.width, result.height), (48, 64))
+        self.assertIn("orientation-normalized", result.reason)
+
     def test_fake_jpeg_signature_is_rejected(self):
         result = inspect_image(b"\xff\xd8\xff" + b"not-a-real-jpeg")
         self.assertFalse(result.valid)
