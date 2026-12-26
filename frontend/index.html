@@ -19,8 +19,23 @@
     </section>
     <section class="notice"><strong>Research mode only.</strong> Signals are heuristic observations, not financial advice or trade instructions. No orders can be placed from this app.</section>
     <section class="toolbar"><input id="search" type="search" placeholder="Search markets…"><span id="market-count">0 markets</span></section>
+    <section class="backtest-panel">
+      <div><p class="eyebrow">HISTORICAL STRATEGY TEST</p><h2>Backtest on real Polymarket price history</h2><p class="muted">Choose the sample interval and risk assumptions, then run a test from any market card.</p></div>
+      <div class="backtest-controls">
+        <label>Days back<input id="bt-days" type="number" min="2" max="366" value="30"></label>
+        <label>Fidelity (minutes)<select id="bt-fidelity"><option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60" selected>60 min</option><option value="240">4 hours</option><option value="1440">1 day</option></select></label>
+        <label>Lookback points<input id="bt-lookback" type="number" min="1" max="500" value="3"></label>
+        <label>Momentum threshold (%)<input id="bt-threshold" type="number" min="0.01" max="100" step="0.1" value="2"></label>
+        <label>Hold points<input id="bt-hold" type="number" min="1" max="500" value="3"></label>
+        <label>Stake / trade ($)<input id="bt-stake" type="number" min="1" max="1000000" step="1" value="10"></label>
+        <label>Fee (bps / side)<input id="bt-fee" type="number" min="0" max="5000" value="0"></label>
+        <label>Slippage (bps / side)<input id="bt-slippage" type="number" min="0" max="5000" value="10"></label>
+      </div>
+      <p class="fine">Momentum baseline: long-only, one position at a time, next-sample entry, fixed holding period. Fees and slippage apply on entry and exit.</p>
+    </section>
     <section id="markets" class="markets"><div class="empty">Loading active markets…</div></section>
     <section id="detail" class="detail hidden"></section>
+    <section id="backtest-result" class="detail hidden"></section>
   </main>
   <footer>Data: Polymarket public Gamma + CLOB APIs · Experimental heuristic · Trading disabled</footer>
   <script src="/app.js" defer></script>
