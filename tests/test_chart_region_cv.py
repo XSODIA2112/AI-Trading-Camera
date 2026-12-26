@@ -57,7 +57,7 @@ class OpenCVChartRegionTests(unittest.TestCase):
 
     def test_exif_orientation_is_applied_before_roi_coordinates(self):
         upright = Image.open(BytesIO(make_synthetic_chart())).convert("RGB")
-        encoded = upright.rotate(90)
+        encoded = upright.transpose(Image.Transpose.ROTATE_90)
         exif = Image.Exif()
         exif[274] = 6  # Rotate encoded pixels 90 degrees clockwise for display.
         buffer = BytesIO()
