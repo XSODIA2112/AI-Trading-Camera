@@ -9,7 +9,7 @@ A read-only Polymarket market-data dashboard and experimental signal monitor. Th
 - Streams public order-book snapshots, best bid/ask, and last-trade updates over Polymarket's market WebSocket.
 - Reconnects the live feed with capped exponential backoff and sends the documented 10-second application heartbeat.
 - Calculates spread and top-of-book depth imbalance on demand.
-- Displays a conservative `YES_BIAS`, `NO_BIAS`, or `WAIT` observation with the underlying measurements.
+- Displays a conservative `YES_BIAS`, `NO_BIAS`, or `WAIT` observation with the underlying measurements. The selected token outcome is passed into the analyzer so pressure on a NO token is not mislabeled as YES pressure.
 - Includes unit tests and a GitHub Actions CI workflow.
 
 ## Requirements
@@ -43,7 +43,7 @@ No API key is required for these public read-only endpoints.
 
 ## Signal limitations
 
-The initial signal is a transparent order-book heuristic, not a trained AI model or a forecast. It uses only the visible top five bid/ask levels and spread. It does not account for fees, slippage, hidden liquidity, news, resolution risk, or market manipulation. `YES_BIAS` / `NO_BIAS` are research labels, not instructions to trade. If the book is missing, crossed, too wide, or too thin, the result is `WAIT`.
+The initial signal is a transparent order-book heuristic, not a trained AI model or a forecast. It uses only the visible top five bid/ask levels and spread, and maps pressure on the selected YES/NO token back to the corresponding market outcome. It does not account for fees, slippage, hidden liquidity, news, resolution risk, or market manipulation. `YES_BIAS` / `NO_BIAS` are research labels, not instructions to trade. If the book is missing, crossed, too wide, or too thin, the result is `WAIT`.
 
 Live WebSocket prices are indicative display values. The analysis panel fetches a fresh REST order-book snapshot when opened; the book may change before a user could act.
 
