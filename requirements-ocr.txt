@@ -1,0 +1,1 @@
+# Optional Price Axis OCR adapter. Also install the Tesseract executable using your OS package manager.\npytesseract>=0.3.10,<1\n
