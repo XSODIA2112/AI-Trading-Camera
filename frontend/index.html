@@ -25,7 +25,11 @@
       <div class="decision">WAIT</div>
       <p id="status">Start the camera to begin.</p>
       <p id="details" class="muted">Entry: unavailable · Duration: unavailable · Confidence: unavailable</p>
+      <p id="tradingConfig" class="muted">Chart candle timeframe: 5 seconds · Trade expiry: 5 seconds (separate settings)</p>
       <p id="chartStatus" class="muted">Chart inspection: not started.</p>
+      <p id="perspectiveStatus" class="muted">Perspective correction: experimental and not connected to live analysis.</p>
+      <p id="priceAxisStatus" class="muted">Price-axis OCR: not connected to live analysis.</p>
+      <p id="ohlcStatus" class="muted">OHLC validation: unavailable until image-derived prices are calibrated.</p>
       <p id="indicators" class="muted">Indicators: unavailable until validated market candles are available.</p>
       <p id="lastFrame" class="muted">No frame sent yet.</p>
     </section>
@@ -56,7 +60,7 @@
       <div class="actions">
         <input id="otcSymbol" type="text" value="EURUSD_otc" aria-label="Pocket Option OTC symbol" maxlength="32">
         <select id="otcTimeframe" aria-label="OTC candle timeframe">
-          <option value="5">5 seconds</option>
+          <option value="5" selected>5 seconds</option>
           <option value="15">15 seconds</option>
           <option value="30">30 seconds</option>
           <option value="60" selected>1 minute</option>
