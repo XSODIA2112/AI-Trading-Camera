@@ -32,6 +32,8 @@ class MarketProviderTests(unittest.TestCase):
         self.assertEqual(result["market_type"], "FOREX_STANDARD")
         self.assertFalse(result["otc"])
         self.assertEqual(result["count"], 40)
+        self.assertTrue(result["analysis_ready"])
+        self.assertIn("rsi14", result["indicators"])
         self.assertLess(result["candles"][0]["timestamp"], result["candles"][-1]["timestamp"])
         request = mocked_urlopen.call_args.args[0]
         self.assertEqual(request.get_header("Authorization"), "apikey test-key")
