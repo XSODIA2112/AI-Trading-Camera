@@ -83,6 +83,7 @@ class StandardLibraryServerTests(unittest.TestCase):
         status, body, _ = self.post_image(b"\xff\xd8\xff" + b"camera-frame")
         self.assertEqual(status, 200)
         self.assertEqual(body["decision"], "WAIT")
+        self.assertEqual(body["indicators"], {})
         self.assertEqual(body["image"]["format"], "jpeg")
 
     def test_unsupported_image_mime_type_is_rejected(self):
