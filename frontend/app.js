@@ -14,6 +14,13 @@ const marketInterval = document.querySelector("#marketInterval");
 const loadMarket = document.querySelector("#loadMarket");
 const marketStatus = document.querySelector("#marketStatus");
 const marketIndicators = document.querySelector("#marketIndicators");
+const otcSymbol = document.querySelector("#otcSymbol");
+const otcTimeframe = document.querySelector("#otcTimeframe");
+const loadOtc = document.querySelector("#loadOtc");
+const loadOtcSymbols = document.querySelector("#loadOtcSymbols");
+const otcStatus = document.querySelector("#otcStatus");
+const otcSymbols = document.querySelector("#otcSymbols");
+const otcIndicators = document.querySelector("#otcIndicators");
 
 let stream = null;
 let timer = null;
@@ -118,6 +125,58 @@ async function loadForexMarket() {
   }
 }
 
+async function loadOtcMarket() {
+  loadOtc.disabled = true;
+  otcStatus.textContent = "Loading Pocket Option OTC candles...";
+  try {
+    const params = new URLSearchParams({
+      symbol: otcSymbol.value.trim(),
+      tf: otcTimeframe.value,
+      limit: "100"
+    });
+    const response = await fetch("/api/otc/candles?" + params.toString());
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "OTC data request failed.");
+    if (result.market_type !== "POCKET_OPTION_OTC" || result.otc !== true || result.venue !== "otc") {
+      throw new Error("Provider did not verify the Pocket Option OTC feed. Data rejected.");
+    }
+    otcStatus.textContent = result.source + " · " + result.symbol + " · " +
+      result.timeframe_seconds + "s · " + result.count + " candles · POCKET OPTION OTC" +
+      (result.continuous ? "" : " · DATA GAPS — INDICATORS DISABLED");
+    const values = result.indicators || {};
+    const names = Object.keys(values);
+    otcIndicators.textContent = names.length
+      ? "Indicators: " + names.map(name => name.toUpperCase() + " " + values[name]).join(" · ")
+      : result.analysis_reason || "No indicators available.";
+  } catch (error) {
+    otcStatus.textContent = "OTC data unavailable: " + error.message;
+    otcIndicators.textContent = "No OTC indicators loaded. Decision remains WAIT.";
+  } finally {
+    loadOtc.disabled = false;
+  }
+}
+
+async function checkOtcSymbols() {
+  loadOtcSymbols.disabled = true;
+  otcSymbols.textContent = "Checking OTCharts OTC catalogue...";
+  try {
+    const response = await fetch("/api/otc/symbols");
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Symbol catalogue unavailable.");
+    if (result.market_type !== "POCKET_OPTION_OTC" || result.venue !== "otc") {
+      throw new Error("Unexpected market catalogue; rejected.");
+    }
+    otcSymbols.textContent = result.symbols.map(item =>
+      item.symbol + (item.open === false ? " (closed)" : item.open === true ? " (open)" : "") +
+      (item.payout == null ? "" : " · payout " + item.payout + "%")
+    ).join(" · ") || "No OTC symbols returned.";
+  } catch (error) {
+    otcSymbols.textContent = "OTC catalogue unavailable: " + error.message;
+  } finally {
+    loadOtcSymbols.disabled = false;
+  }
+}
+
 function startAnalysis() {
   if (timer) return;
   toggleAnalysis.textContent = "Stop analysis";
@@ -136,3 +195,6 @@ stopCamera.addEventListener("click", closeCamera);
 toggleAnalysis.addEventListener("click", () => timer ? stopAnalysis() : startAnalysis());
 loadMarket.addEventListener("click", loadForexMarket);
 window.addEventListener("beforeunload", closeCamera);
+
+loadOtc.addEventListener("click", loadOtcMarket);
+loadOtcSymbols.addEventListener("click", checkOtcSymbols);

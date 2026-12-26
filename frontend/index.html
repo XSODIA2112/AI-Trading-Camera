@@ -50,6 +50,28 @@
       <p id="marketStatus" class="muted">Market data not loaded. Configure TWELVE_DATA_API_KEY on the server.</p>
       <p id="marketIndicators" class="muted">Market indicators: unavailable.</p>
     </section>
+    <section class="result market-panel">
+      <h2>Pocket Option OTC market data</h2>
+      <p class="muted">OTCharts API · Broker OTC feed · Separate from standard Forex</p>
+      <div class="actions">
+        <input id="otcSymbol" type="text" value="EURUSD_otc" aria-label="Pocket Option OTC symbol" maxlength="32">
+        <select id="otcTimeframe" aria-label="OTC candle timeframe">
+          <option value="5">5 seconds</option>
+          <option value="15">15 seconds</option>
+          <option value="30">30 seconds</option>
+          <option value="60" selected>1 minute</option>
+          <option value="120">2 minutes</option>
+          <option value="300">5 minutes</option>
+          <option value="900">15 minutes</option>
+          <option value="3600">1 hour</option>
+        </select>
+        <button id="loadOtc">Load OTC candles</button>
+      </div>
+      <p id="otcStatus" class="muted">Configure OTCHARTS_API_KEY on the server. The live symbol catalogue can be checked below.</p>
+      <button id="loadOtcSymbols" class="secondary">Check available OTC symbols</button>
+      <p id="otcSymbols" class="muted">OTC symbols not checked yet.</p>
+      <p id="otcIndicators" class="muted">OTC indicators: unavailable.</p>
+    </section>
     <p class="warning">Prototype only. Camera images are not live market data. Visual candle candidates do not provide calibrated OHLC prices. Forex provider data is not OTC. No automatic trading. Do not use this output as a trading recommendation.</p>
     <canvas id="canvas" hidden></canvas>
   </main>

@@ -67,6 +67,18 @@ A camera image is not a market data feed. Perspective, glare, chart scaling, ove
 
 The Twelve Data adapter retrieves standard spot-FX OHLC candles when `TWELVE_DATA_API_KEY` is configured in the server environment. Example: `GET /api/market/candles?symbol=EUR%2FUSD&interval=1min&outputsize=100`. Twelve Data requires an API key; plan entitlements, symbol coverage, quotas, and real-time/delayed status are controlled by the provider. The app labels this feed `FOREX_STANDARD`. It is not Pocket Option OTC data, and the project does not currently have a verified OTC provider.
 
+### Pocket Option OTC data through OTCharts
+
+The optional OTCharts adapter uses `OTCHARTS_API_KEY` on the server and the dedicated `otc` venue. For example, `GET /api/otc/candles?symbol=EURUSD_otc&tf=60&limit=100` retrieves broker-generated Pocket Option OTC candles. `GET /api/otc/symbols` lists the current OTC catalogue. The adapter validates OHLC and timestamps, preserves the provider's Unix timestamps, exposes gap metadata, and disables indicator calculation whenever the provider reports missing bars. Only symbols ending in `_otc` are accepted; there is no fallback to Twelve Data or the real Forex market.
+
+Configure the key only in the server environment:
+
+```bash
+export OTCHARTS_API_KEY="YOUR_OTCHARTS_KEY"
+```
+
+OTCharts plan access, book selection, symbol availability, request quotas, and streaming entitlements are controlled by OTCharts. The Pocket Option OTC book is broker-generated synthetic OTC data, not the institutional Forex feed. Its timestamps must be aligned carefully before joining them to other feeds; the provider documentation describes Pocket Option broker time as UTC+2. Do not compare OTC and standard-Forex candles as if they were the same market. The API key must never be committed to GitHub or sent to the browser.
+
 The technical-analysis module calculates SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 from at least 35 validated provider candles. The signal engine remains fail-safe and returns WAIT. Do not use its output as trading advice.
 
 No Forex feed is treated as Pocket Option OTC data. No broker login, account credentials, or automatic trading are used.

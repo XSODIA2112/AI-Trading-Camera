@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from .market_provider import MarketProviderError, fetch_forex_candles
 from .market_data import MarketDataError
+from .otc_provider import OTCProviderError, fetch_otc_candles, fetch_otc_symbols
 
 from .camera import inspect_image
 from .chart_detection import detect_chart, skip_chart_detection
@@ -165,6 +166,27 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"detail": str(exc)})
                 return
             except MarketProviderError as exc:
+                self._send_json(503, {"detail": str(exc)})
+                return
+            self._send_json(200, result)
+            return
+        if request_path == "/api/otc/symbols":
+            try:
+                self._send_json(200, fetch_otc_symbols())
+            except OTCProviderError as exc:
+                self._send_json(503, {"detail": str(exc)})
+            return
+        if request_path == "/api/otc/candles":
+            query = parse_qs(urlsplit(self.path).query)
+            symbol = query.get("symbol", ["EURUSD_otc"])[0]
+            try:
+                tf = int(query.get("tf", ["60"])[0])
+                limit = int(query.get("limit", ["100"])[0])
+                result = fetch_otc_candles(symbol, tf, limit)
+            except (ValueError, MarketDataError) as exc:
+                self._send_json(400, {"detail": str(exc)})
+                return
+            except OTCProviderError as exc:
                 self._send_json(503, {"detail": str(exc)})
                 return
             self._send_json(200, result)

@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .market_provider import MarketProviderError, fetch_forex_candles
 from .market_data import MarketDataError
+from .otc_provider import OTCProviderError, fetch_otc_candles, fetch_otc_symbols
 
 from .camera import inspect_image
 from .chart_detection import detect_chart, skip_chart_detection
@@ -30,6 +31,24 @@ def market_candles(symbol: str = "EUR/USD", interval: str = "1min", outputsize: 
     except MarketDataError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except MarketProviderError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/otc/symbols")
+def otc_symbols():
+    try:
+        return fetch_otc_symbols()
+    except OTCProviderError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/otc/candles")
+def otc_candles(symbol: str = "EURUSD_otc", tf: int = 60, limit: int = 100):
+    try:
+        return fetch_otc_candles(symbol, tf, limit)
+    except MarketDataError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OTCProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
