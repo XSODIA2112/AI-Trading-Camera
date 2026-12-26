@@ -216,7 +216,9 @@ async function runBacktest(tokenId, outcome, question) {
       '<div><small>Wins / losses</small><b>' + m.wins + ' / ' + m.losses + '</b></div>' +
       '<div><small>Profit factor</small><b>' + (m.profit_factor == null ? "—" : m.profit_factor) + '</b></div>' +
       '<div><small>Max drawdown</small><b>' + money(m.max_drawdown_usd) + '</b></div>' +
-      '<div><small>Avg. trade P/L</small><b>' + money(m.average_trade_pnl_usd) + '</b></div></div>' +
+      '<div><small>Avg. trade P/L</small><b>' + money(m.average_trade_pnl_usd) + '</b></div>' +
+      '<div><small>Total fees</small><b>' + money(m.total_fees_usd) + '</b></div></div>' +
+      '<p class="fine">Drawdown is measured on realized closed-trade equity; open-position mark-to-market drawdown is not modeled.</p>' +
       '<p class="fine">Period: ' + escapeHtml(result.data.start_utc) + ' to ' +
       escapeHtml(result.data.end_utc) + '. Entry is next sample after signal; exit is ' +
       result.assumptions.holding_points + ' samples later.</p>' +
