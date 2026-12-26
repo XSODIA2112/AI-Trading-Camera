@@ -9,7 +9,7 @@ A read-only Polymarket market-data dashboard and experimental research toolkit. 
 - Stream public order-book snapshots, best bid/ask, and last-trade updates over Polymarket's market WebSocket.
 - Reconnect the live feed with capped exponential backoff and send the documented application heartbeat.
 - Analyze visible order-book depth and spread with a transparent, conservative heuristic.
-- Backtest a separate long-only momentum baseline using actual historical token-price samples from CLOB `/prices-history`.
+- Backtest a separate long-only momentum baseline using actual historical token-price samples from Polymarket Data API v2 `/v2/prices-history`.
 - Show trade-by-trade results, win rate, net P/L, ROI, profit factor, and maximum drawdown.
 - Configure date range, historical sampling fidelity, momentum lookback/threshold, holding period, stake, fees, and slippage.
 - Include unit tests and GitHub Actions CI.
@@ -43,7 +43,7 @@ The backtest downloads real historical sampled prices from Polymarket Data API v
 
 `GET https://data-api.polymarket.com/v2/prices-history?token_id={token_id}&start={unix}&end={unix}&bucket_seconds={seconds}&limit=10000`
 
-The v2 response is cursor-paginated. The implementation follows each cursor and splits ranges into 14-day windows (the explicit-window API limit), supporting up to 366 days. The UI asks for fidelity in minutes and converts it to `bucket_seconds` for the API.
+The v2 response is cursor-paginated. The implementation follows each cursor and splits ranges into 14-day windows (below the documented 15-day explicit-window cap), supporting requested ranges up to 366 days. The UI asks for fidelity in minutes and converts it to `bucket_seconds` for the API. The API's historical retention varies by sampling resolution and token; requesting a long range does not guarantee that fine-grained data exists for the whole period. The report uses the timestamps actually returned.
 
 ### Baseline strategy definition
 
@@ -60,7 +60,7 @@ This is deliberately a separate historical-price baseline. The live dashboard's 
 
 ### Important limitations
 
-- Historical samples can be sparse; the selected fidelity changes the number and timing of observations.
+- Historical samples can be sparse or unavailable for a requested interval; the selected fidelity changes the number and timing of observations. A requested 366-day range is a query limit, not a promise of 366 days of retained samples.
 - Fee and slippage values are assumptions entered by the user, not a guarantee of actual execution costs.
 - The prototype uses fixed-horizon exits and does not model partial fills, limit-order queue priority, or market impact. It includes observed 0/1 settlement points as exit values when present.
 - A positive backtest is not proof of future profitability. Use out-of-sample periods and compare against a no-trade baseline before drawing conclusions.
