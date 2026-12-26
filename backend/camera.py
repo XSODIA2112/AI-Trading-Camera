@@ -55,15 +55,20 @@ def inspect_image(data: bytes, max_bytes: int = 5_000_000) -> ImageCheck:
             if actual_format != image_format:
                 return ImageCheck(False, image_format, *image.size,
                                   "Image signature and decoded format do not match.")
+            # Check the encoded dimensions before EXIF transposition or pixel
+            # decoding. EXIF rotation swaps axes but never changes pixel count.
+            raw_width, raw_height = image.size
+            if raw_width <= 0 or raw_height <= 0:
+                return ImageCheck(False, image_format, None, None, "Invalid image dimensions.")
+            if raw_width * raw_height > MAX_IMAGE_PIXELS:
+                return ImageCheck(False, image_format, raw_width, raw_height,
+                                  "Image dimensions exceed the pixel safety limit.")
             # Apply EXIF orientation before reporting dimensions so ROI selection
             # and pixel inspection use the same upright coordinate system.
             oriented = ImageOps.exif_transpose(image)
             width, height = oriented.size
             if width <= 0 or height <= 0:
                 return ImageCheck(False, image_format, None, None, "Invalid image dimensions.")
-            if width * height > MAX_IMAGE_PIXELS:
-                return ImageCheck(False, image_format, width, height,
-                                  "Image dimensions exceed the pixel safety limit.")
             oriented.load()
     except Exception as exc:
         return ImageCheck(False, image_format, None, None,
