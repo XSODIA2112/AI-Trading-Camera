@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
+DATA_API = "https://data-api.polymarket.com"
 
 
 class PolymarketAPIError(RuntimeError):
@@ -47,7 +48,7 @@ def get_book(token_id: str):
 
 
 def get_price_history(token_id: str, start_ts: int, end_ts: int, fidelity: int = 60):
-    """Fetch sampled historical prices for one outcome token (fidelity in minutes)."""
+    """Fetch paginated Data API v2 price history; fidelity is requested in minutes."""
     if not token_id or len(token_id) > 200:
         raise ValueError("A valid outcome token_id is required")
     try:
@@ -60,15 +61,47 @@ def get_price_history(token_id: str, start_ts: int, end_ts: int, fidelity: int =
         raise ValueError("Backtest date range cannot exceed 366 days")
     if not 1 <= fidelity <= 1440:
         raise ValueError("fidelity must be between 1 and 1440 minutes")
-    payload = _get_json(CLOB, "/prices-history", {
-        "market": token_id,
-        "startTs": start_ts,
-        "endTs": end_ts,
-        "fidelity": fidelity,
-    })
-    if not isinstance(payload, dict) or not isinstance(payload.get("history"), list):
-        raise PolymarketAPIError("Unexpected price-history response")
-    return payload["history"]
+
+    bucket_seconds = fidelity * 60
+    # Data API v2 explicit windows are limited to 15 days. Split larger
+    # requests into 14-day windows and follow each window's opaque cursor.
+    window_seconds = 14 * 24 * 60 * 60
+    history = []
+    window_start = start_ts
+    while window_start < end_ts:
+        window_end = min(window_start + window_seconds, end_ts)
+        cursor = None
+        seen_cursors = set()
+        while True:
+            params = {
+                "token_id": token_id,
+                "start": window_start,
+                "end": window_end,
+                "bucket_seconds": bucket_seconds,
+                "limit": 10000,
+            }
+            if cursor:
+                params["cursor"] = cursor
+            payload = _get_json(DATA_API, "/v2/prices-history", params)
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise PolymarketAPIError("Unexpected Data API v2 price-history response")
+            for point in payload["data"]:
+                if not isinstance(point, dict):
+                    continue
+                timestamp = point.get("timestamp")
+                price = point.get("price")
+                if timestamp is not None and price is not None:
+                    history.append({"t": timestamp, "p": price})
+            pagination = payload.get("pagination") or {}
+            next_cursor = pagination.get("next_cursor")
+            if not next_cursor:
+                break
+            if next_cursor in seen_cursors:
+                raise PolymarketAPIError("Price-history pagination cursor repeated")
+            seen_cursors.add(next_cursor)
+            cursor = next_cursor
+        window_start = window_end
+    return history
 
 
 def _as_list(value):
