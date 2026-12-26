@@ -52,7 +52,9 @@ The v2 response is cursor-paginated. The implementation follows each cursor and 
 - Exit after the configured number of observations.
 - Hold one position at a time; use a fixed USD stake per trade.
 - Apply the configured fee and slippage assumptions on both entry and exit.
-- Report net P/L, ROI, win rate, profit factor, average trade P/L, and absolute maximum drawdown.
+- Report net P/L, ROI, win rate, profit factor, average trade P/L, fees, and realized maximum drawdown.
+- Compare the strategy with a same-stake buy-and-hold benchmark and a no-trade (zero P/L) baseline.
+- Retain 0/1 settlement observations as possible exits; they are not accepted as new entry prices.
 
 This is deliberately a separate historical-price baseline. The live dashboard's order-book imbalance heuristic is **not** claimed to be backtested: historical price samples are not historical order-book snapshots and cannot reconstruct spread, queue position, or depth at each past moment.
 
@@ -60,7 +62,7 @@ This is deliberately a separate historical-price baseline. The live dashboard's 
 
 - Historical samples can be sparse; the selected fidelity changes the number and timing of observations.
 - Fee and slippage values are assumptions entered by the user, not a guarantee of actual execution costs.
-- The prototype uses fixed-horizon exits and does not model partial fills, limit-order queue priority, market impact, or resolution/settlement edge cases.
+- The prototype uses fixed-horizon exits and does not model partial fills, limit-order queue priority, or market impact. It includes observed 0/1 settlement points as exit values when present.
 - A positive backtest is not proof of future profitability. Use out-of-sample periods and compare against a no-trade baseline before drawing conclusions.
 
 ## Data sources
