@@ -134,6 +134,7 @@ def _normalize_market(item: dict):
     elif version == "v1":
         token_ids = _as_list(item.get("clobTokenIds"))
     else:
+        version = "unsupported"
         token_ids = []
     tokens = []
     for index, outcome in enumerate(outcomes):
