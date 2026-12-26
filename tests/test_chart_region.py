@@ -4,7 +4,7 @@ from backend.chart_region import detect_chart_region
 
 
 class ChartRegionTests(unittest.TestCase):
-    def test_estimates_supplied_pocket_option_desktop_screenshot_roi(self):
+    def test_estimates_supplied_full_browser_desktop_screenshot_roi(self):
         result = detect_chart_region(1920, 1080)
         self.assertTrue(result["detected"])
         region = result["region"]
@@ -12,9 +12,20 @@ class ChartRegionTests(unittest.TestCase):
         self.assertEqual(region["y"], 184)
         self.assertEqual(region["x_right"], 1276)
         self.assertEqual(region["y_bottom"], 867)
-        self.assertEqual(result["method"], "pocket_option_desktop_layout_heuristic")
+        self.assertEqual(result["method"], "pocket_option_full_browser_layout_heuristic")
         self.assertFalse(result["ohlc_available"])
         self.assertIn("right_trade_panel", result["excluded_ui"])
+
+    def test_estimates_second_chart_focused_screenshot_roi(self):
+        result = detect_chart_region(1500, 952)
+        self.assertTrue(result["detected"])
+        region = result["region"]
+        self.assertEqual(region["x"], 16)
+        self.assertEqual(region["y"], 142)
+        self.assertEqual(region["x_right"], 1412)
+        self.assertEqual(region["y_bottom"], 922)
+        self.assertEqual(result["method"], "pocket_option_chart_focused_layout_heuristic")
+        self.assertFalse(result["ohlc_available"])
 
     def test_rejects_small_screens_instead_of_guessing(self):
         result = detect_chart_region(640, 480)
@@ -27,9 +38,18 @@ class ChartRegionTests(unittest.TestCase):
         self.assertFalse(result["detected"])
         self.assertIsNone(result["region"])
 
+    def test_rejects_unknown_landscape_geometry(self):
+        result = detect_chart_region(1366, 768)
+        self.assertFalse(result["detected"])
+        self.assertIsNone(result["region"])
+
     def test_rejects_non_integer_dimensions(self):
         with self.assertRaises(ValueError):
             detect_chart_region(1920.5, 1080)
+
+    def test_rejects_boolean_dimensions(self):
+        with self.assertRaises(ValueError):
+            detect_chart_region(True, 1080)
 
 
 if __name__ == "__main__":
