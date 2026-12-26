@@ -29,7 +29,28 @@
       <p id="indicators" class="muted">Indicators: unavailable until validated market candles are available.</p>
       <p id="lastFrame" class="muted">No frame sent yet.</p>
     </section>
-    <p class="warning">Prototype only. Camera images are not live market data. Candle recognition and trading signals are not enabled. Do not use this output as a trading recommendation.</p>
+    <section class="result market-panel">
+      <h2>Standard Forex market data</h2>
+      <p class="muted">Twelve Data API · Standard spot FX only · Not Pocket Option OTC</p>
+      <div class="actions">
+        <select id="marketSymbol" aria-label="Forex pair">
+          <option value="EUR/USD">EUR/USD</option>
+          <option value="GBP/USD">GBP/USD</option>
+          <option value="USD/JPY">USD/JPY</option>
+          <option value="AUD/USD">AUD/USD</option>
+        </select>
+        <select id="marketInterval" aria-label="Candle interval">
+          <option value="1min">1 minute</option>
+          <option value="5min">5 minutes</option>
+          <option value="15min">15 minutes</option>
+          <option value="1h">1 hour</option>
+        </select>
+        <button id="loadMarket">Load Forex candles</button>
+      </div>
+      <p id="marketStatus" class="muted">Market data not loaded. Configure TWELVE_DATA_API_KEY on the server.</p>
+      <p id="marketIndicators" class="muted">Market indicators: unavailable.</p>
+    </section>
+    <p class="warning">Prototype only. Camera images are not live market data. Visual candle candidates do not provide calibrated OHLC prices. Forex provider data is not OTC. No automatic trading. Do not use this output as a trading recommendation.</p>
     <canvas id="canvas" hidden></canvas>
   </main>
   <script src="/static/app.js"></script>
