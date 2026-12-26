@@ -152,6 +152,35 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(result["decision"], "WAIT")
         self.assertFalse(result["chart"]["ohlc_available"])
 
+    def test_photographed_pocket_option_layout_passes_sample_roi_to_detector(self):
+        with patch("backend.stdlib_server.detect_chart") as mocked_detector:
+            mocked_detector.return_value = {
+                "detected": False,
+                "visual_candles": [],
+                "count": 0,
+                "coordinate_system": "normalized_original_image",
+                "price_levels_available": False,
+                "ohlc_available": False,
+                "roi_applied": True,
+                "reason": "No candle candidates.",
+            }
+            result = _analyze_image(make_jpeg(1280, 720), "image/jpeg")
+
+        args, kwargs = mocked_detector.call_args
+        self.assertEqual(args[0], make_jpeg(1280, 720))
+        self.assertEqual(kwargs["roi"]["x"], 200)
+        self.assertEqual(kwargs["roi"]["y"], 125)
+        self.assertEqual(kwargs["roi"]["width"], 935)
+        self.assertEqual(kwargs["roi"]["height"], 500)
+        self.assertTrue(kwargs["require_roi"])
+        self.assertEqual(
+            result["chart"]["region"]["method"],
+            "pocket_option_photographed_1280x720_sample",
+        )
+        self.assertTrue(result["chart"]["roi_applied"])
+        self.assertEqual(result["decision"], "WAIT")
+        self.assertFalse(result["chart"]["ohlc_available"])
+
     def test_corrupt_jpeg_signature_is_rejected(self):
         status, body, _ = self.post_image(b"\xff\xd8\xff" + b"not-a-real-jpeg")
         self.assertEqual(status, 400)
