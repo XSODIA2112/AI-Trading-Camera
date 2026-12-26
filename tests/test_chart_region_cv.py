@@ -29,8 +29,8 @@ class OpenCVChartRegionTests(unittest.TestCase):
         region = result["region"]
         self.assertGreaterEqual(region["x"], 65)
         self.assertLessEqual(region["x"], 100)
-        self.assertGreaterEqual(region["y"], 120)
-        self.assertLessEqual(region["y"], 170)
+        self.assertGreaterEqual(region["y"], 90)
+        self.assertLessEqual(region["y"], 120)
         self.assertFalse(result["ohlc_available"])
 
     def test_blank_image_fails_closed(self):
