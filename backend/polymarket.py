@@ -46,6 +46,31 @@ def get_book(token_id: str):
     return payload
 
 
+def get_price_history(token_id: str, start_ts: int, end_ts: int, fidelity: int = 60):
+    """Fetch sampled historical prices for one outcome token (fidelity in minutes)."""
+    if not token_id or len(token_id) > 200:
+        raise ValueError("A valid outcome token_id is required")
+    try:
+        start_ts, end_ts, fidelity = int(start_ts), int(end_ts), int(fidelity)
+    except (TypeError, ValueError):
+        raise ValueError("start_ts, end_ts, and fidelity must be integers") from None
+    if start_ts <= 0 or end_ts <= start_ts:
+        raise ValueError("end_ts must be greater than a positive start_ts")
+    if end_ts - start_ts > 366 * 24 * 60 * 60:
+        raise ValueError("Backtest date range cannot exceed 366 days")
+    if not 1 <= fidelity <= 1440:
+        raise ValueError("fidelity must be between 1 and 1440 minutes")
+    payload = _get_json(CLOB, "/prices-history", {
+        "market": token_id,
+        "startTs": start_ts,
+        "endTs": end_ts,
+        "fidelity": fidelity,
+    })
+    if not isinstance(payload, dict) or not isinstance(payload.get("history"), list):
+        raise PolymarketAPIError("Unexpected price-history response")
+    return payload["history"]
+
+
 def _as_list(value):
     if isinstance(value, list):
         return value
