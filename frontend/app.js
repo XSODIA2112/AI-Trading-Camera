@@ -8,6 +8,9 @@ const statusText = document.querySelector("#status");
 const details = document.querySelector("#details");
 const indicatorsText = document.querySelector("#indicators");
 const chartStatus = document.querySelector("#chartStatus");
+const perspectiveStatus = document.querySelector("#perspectiveStatus");
+const priceAxisStatus = document.querySelector("#priceAxisStatus");
+const ohlcStatus = document.querySelector("#ohlcStatus");
 const lastFrame = document.querySelector("#lastFrame");
 const marketSymbol = document.querySelector("#marketSymbol");
 const marketInterval = document.querySelector("#marketInterval");
@@ -82,6 +85,18 @@ async function sendFrame() {
     chartStatus.textContent = chart.detected
       ? "Visual chart regions: " + (chart.count || 0) + " candidate candles. " + (chart.reason || "")
       : "Chart inspection: " + (chart.reason || "No chart regions detected.");
+    const region = chart.region || {};
+    perspectiveStatus.textContent = "Perspective correction: not applied (experimental helper remains outside the live pipeline).";
+    priceAxisStatus.textContent = "Price-axis OCR: " + (chart.price_levels_available
+      ? "price levels reported by the detector."
+      : "unavailable — OCR is not connected to live camera analysis.");
+    ohlcStatus.textContent = chart.ohlc_available
+      ? "OHLC validation: reported available by the analysis response."
+      : "OHLC validation: unavailable — no calibrated screenshot OHLC is produced.";
+    if (Number.isFinite(region.confidence)) {
+      chartStatus.textContent += " ROI confidence gate: " + region.confidence +
+        " (" + (region.method || "unknown method") + ").";
+    }
     const values = result.indicators || {};
     const names = Object.keys(values);
     indicatorsText.textContent = names.length
