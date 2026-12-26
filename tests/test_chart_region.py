@@ -31,6 +31,30 @@ class ChartRegionTests(unittest.TestCase):
         self.assertEqual(result["method"], "pocket_option_chart_focused_layout_heuristic")
         self.assertFalse(result["ohlc_available"])
 
+    def test_estimates_photographed_pocket_option_sample_roi(self):
+        result = detect_chart_region(1280, 720)
+        self.assertTrue(result["detected"])
+        self.assertEqual(result["method"], "pocket_option_photographed_1280x720_sample")
+        self.assertEqual(result["confidence"], 0.30)
+        self.assertEqual(result["region"], {
+            "x": 200,
+            "y": 125,
+            "width": 935,
+            "height": 500,
+            "x_left": 0.15625,
+            "y_top": 0.17361,
+            "x_right": 0.88672,
+            "y_bottom": 0.86806,
+        })
+        self.assertFalse(result["ohlc_available"])
+        self.assertIn("right_trade_panel", result["excluded_ui"])
+
+    def test_rejects_nearby_unseen_camera_photo_resolution(self):
+        result = detect_chart_region(1280, 721)
+        self.assertFalse(result["detected"])
+        self.assertIsNone(result["region"])
+        self.assertEqual(result["confidence"], 0.0)
+
     def test_rejects_small_screens_instead_of_guessing(self):
         result = detect_chart_region(640, 480)
         self.assertFalse(result["detected"])
