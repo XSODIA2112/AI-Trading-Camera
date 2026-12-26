@@ -57,6 +57,12 @@ async def analyze(frame: UploadFile = File(...)):
         "duration": signal["duration"],
         "confidence": signal["confidence"],
         "indicators": technical.get("indicators", {}),
+        "chart": {
+            "detected": chart.get("detected", False),
+            "count": chart.get("count", 0),
+            "price_levels_available": chart.get("price_levels_available", False),
+            "reason": chart.get("reason", "Chart inspection unavailable."),
+        },
         "reason": signal["reason"],
         "image": {
             "format": check.image_format,
