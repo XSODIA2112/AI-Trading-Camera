@@ -85,6 +85,29 @@ class NormalizeMarketTests(unittest.TestCase):
         self.assertEqual(get_json.call_count, 2)
         self.assertEqual(get_json.call_args_list[1].args[2]["cursor"], "next-page")
 
+    @patch("backend.polymarket._get_json")
+    def test_price_history_splits_long_ranges_into_safe_windows(self, get_json):
+        get_json.return_value = {"data": [], "pagination": {"next_cursor": None}}
+        start = 1_700_000_000
+        end = start + 20 * 86400
+        self.assertEqual(get_price_history("token-yes", start, end, fidelity=60), [])
+        self.assertEqual(get_json.call_count, 2)
+        first = get_json.call_args_list[0].args[2]
+        second = get_json.call_args_list[1].args[2]
+        self.assertEqual(first["start"], start)
+        self.assertEqual(first["end"], start + 14 * 86400)
+        self.assertEqual(second["start"], start + 14 * 86400)
+        self.assertEqual(second["end"], end)
+
+    @patch("backend.polymarket._get_json")
+    def test_price_history_rejects_repeated_cursor(self, get_json):
+        get_json.return_value = {
+            "data": [],
+            "pagination": {"next_cursor": "same-cursor"},
+        }
+        with self.assertRaisesRegex(Exception, "cursor repeated"):
+            get_price_history("token-yes", 100, 200, fidelity=60)
+
     def test_price_history_rejects_more_than_366_days(self):
         with self.assertRaises(ValueError):
             get_price_history("token-yes", 1, 1 + 367 * 86400, fidelity=60)
