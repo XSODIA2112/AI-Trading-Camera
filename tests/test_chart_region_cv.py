@@ -55,6 +55,21 @@ class OpenCVChartRegionTests(unittest.TestCase):
         self.assertIsNone(result["region"])
         self.assertEqual(result["confidence"], 0.0)
 
+
+    def test_rejects_two_vertical_lines_on_only_one_side(self):
+        image = Image.new("RGB", (900, 600), (20, 22, 25))
+        draw = ImageDraw.Draw(image)
+        for y in range(120, 480, 55):
+            draw.line((90, y, 810, y), fill=(180, 180, 180), width=2)
+        draw.line((90, 100, 90, 500), fill=(190, 190, 190), width=3)
+        draw.line((105, 100, 105, 500), fill=(190, 190, 190), width=3)
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        result = detect_chart_region_from_image(buffer.getvalue())
+        self.assertFalse(result["detected"])
+        self.assertIsNone(result["region"])
+        self.assertEqual(result["confidence"], 0.0)
+
     def test_exif_orientation_is_applied_before_roi_coordinates(self):
         upright = Image.open(BytesIO(make_synthetic_chart())).convert("RGB")
         encoded = upright.transpose(Image.Transpose.ROTATE_90)
