@@ -6,6 +6,9 @@ unsupported.
 """
 
 
+MIN_ROI_CONFIDENCE = 0.50
+
+
 def _unavailable(reason: str, method: str = "unsupported_viewport") -> dict:
     return {
         "detected": False,
