@@ -43,6 +43,7 @@ async def analyze(frame: UploadFile = File(...)):
         "entry": signal["entry"],
         "duration": signal["duration"],
         "confidence": signal["confidence"],
+        "indicators": technical.get("indicators", {}),
         "reason": signal["reason"],
         "image": {
             "format": check.image_format,
