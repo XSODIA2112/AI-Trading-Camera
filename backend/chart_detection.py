@@ -110,7 +110,12 @@ def detect_chart(image_bytes: bytes) -> dict:
                 body_runs[-1].append(y)
         body_run = max(body_runs, key=len)
         body_top, body_bottom = body_run[0], body_run[-1]
-        if body_bottom - body_top < 2:
+        body_height = body_bottom - body_top + 1
+        wick_height = wick_bottom - wick_top + 1
+        # Tall narrow sentiment bars and side-panel meters are not candle bodies.
+        if body_height < 3 or body_height > height * 0.20:
+            continue
+        if wick_height > height * 0.35:
             continue
 
         body_color_counts = Counter()
