@@ -74,6 +74,63 @@ def _rotate_frame(frame, rotation: str, cv2):
     raise ValueError("rotation must be one of: none, cw90, ccw90, 180.")
 
 
+def _actual_frame_timestamp(capture, frame_index: int, fps: float, cv2):
+    """Prefer the decoder's timestamp; fall back to the selected frame index."""
+    fallback = frame_index / fps
+    try:
+        position_ms = float(capture.get(cv2.CAP_PROP_POS_MSEC))
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        position_ms = 0.0
+    if math.isfinite(position_ms) and position_ms > 0:
+        timestamp = position_ms / 1000.0
+        if math.isfinite(timestamp) and timestamp <= fallback + max(1.0, 2.0 / fps):
+            return timestamp, "decoder_position"
+    return fallback, "frame_index_fps_fallback"
+
+
+def _motion_compensated_difference(previous_gray, gray, cv2, np):
+    """Best-effort global alignment; retain raw metrics when ECC is unreliable."""
+    raw_difference = cv2.absdiff(previous_gray, gray)
+    raw_fraction = float(np.count_nonzero(raw_difference >= 18)) / raw_difference.size
+    result = {
+        "raw_changed_pixel_fraction": raw_fraction,
+        "motion_compensated_changed_pixel_fraction": raw_fraction,
+        "camera_motion_compensated": False,
+        "camera_motion_compensation_method": "unavailable_raw_fallback",
+        "camera_motion_correlation": None,
+    }
+    try:
+        warp = np.eye(2, 3, dtype=np.float32)
+        criteria = (
+            cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT,
+            50,
+            1e-5,
+        )
+        correlation, warp = cv2.findTransformECC(
+            gray, previous_gray, warp, cv2.MOTION_EUCLIDEAN, criteria
+        )
+        aligned = cv2.warpAffine(
+            previous_gray,
+            warp,
+            (gray.shape[1], gray.shape[0]),
+            flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+            borderMode=cv2.BORDER_REPLICATE,
+        )
+        difference = cv2.absdiff(aligned, gray)
+        result.update({
+            "motion_compensated_changed_pixel_fraction": (
+                float(np.count_nonzero(difference >= 18)) / difference.size
+            ),
+            "camera_motion_compensated": True,
+            "camera_motion_compensation_method": "ecc_euclidean_global_alignment",
+            "camera_motion_correlation": float(correlation),
+        })
+    except (cv2.error, ValueError, TypeError):
+        # A failed/ambiguous alignment must never suppress the raw measurement.
+        pass
+    return result
+
+
 def inspect_video_temporal_changes(
     video_bytes: bytes,
     roi: dict,
@@ -140,11 +197,13 @@ def inspect_video_temporal_changes(
         samples = []
         transitions = []
         previous_gray = None
-        for timestamp in timestamps:
-            frame_index = min(frame_count - 1, max(0, int(round(timestamp * fps))))
+        failed_sample_count = 0
+        for requested_timestamp in timestamps:
+            frame_index = min(frame_count - 1, max(0, int(round(requested_timestamp * fps))))
             capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
             ok, frame = capture.read()
             if not ok or frame is None:
+                failed_sample_count += 1
                 continue
             frame = _rotate_frame(frame, rotation, cv2)
             if frame.shape[1] != oriented_width or frame.shape[0] != oriented_height:
@@ -155,20 +214,49 @@ def inspect_video_temporal_changes(
             gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
             gray = cv2.resize(gray, (320, 180), interpolation=cv2.INTER_AREA)
             gray = cv2.GaussianBlur(gray, (3, 3), 0)
+            actual_timestamp, timestamp_source = _actual_frame_timestamp(
+                capture, frame_index, fps, cv2
+            )
+            if samples and actual_timestamp <= samples[-1]["time_seconds"]:
+                actual_timestamp = frame_index / fps
+                timestamp_source = "frame_index_fps_fallback"
             sample = {
-                "time_seconds": round(timestamp, 3),
+                "time_seconds": round(actual_timestamp, 3),
+                "requested_time_seconds": round(requested_timestamp, 3),
+                "timestamp_source": timestamp_source,
                 "frame_index": frame_index,
             }
             if previous_gray is not None:
                 difference = cv2.absdiff(previous_gray, gray)
                 mean_difference = float(np.mean(difference)) / 255.0
-                changed_fraction = float(np.count_nonzero(difference >= 18)) / difference.size
+                motion = _motion_compensated_difference(previous_gray, gray, cv2, np)
                 sample["mean_pixel_change"] = round(mean_difference, 5)
-                sample["changed_pixel_fraction"] = round(changed_fraction, 5)
+                sample["changed_pixel_fraction"] = round(
+                    motion["raw_changed_pixel_fraction"], 5
+                )
+                sample["motion_compensated_changed_pixel_fraction"] = round(
+                    motion["motion_compensated_changed_pixel_fraction"], 5
+                )
+                sample["camera_motion_compensated"] = motion["camera_motion_compensated"]
+                sample["camera_motion_compensation_method"] = (
+                    motion["camera_motion_compensation_method"]
+                )
+                sample["camera_motion_correlation"] = (
+                    round(motion["camera_motion_correlation"], 5)
+                    if motion["camera_motion_correlation"] is not None else None
+                )
                 transitions.append({
-                    "time_seconds": round(timestamp, 3),
+                    "time_seconds": round(actual_timestamp, 3),
                     "mean_pixel_change": mean_difference,
-                    "changed_pixel_fraction": changed_fraction,
+                    "changed_pixel_fraction": motion["raw_changed_pixel_fraction"],
+                    "motion_compensated_changed_pixel_fraction": (
+                        motion["motion_compensated_changed_pixel_fraction"]
+                    ),
+                    "camera_motion_compensated": motion["camera_motion_compensated"],
+                    "camera_motion_compensation_method": (
+                        motion["camera_motion_compensation_method"]
+                    ),
+                    "camera_motion_correlation": motion["camera_motion_correlation"],
                 })
             samples.append(sample)
             previous_gray = gray
@@ -197,6 +285,13 @@ def inspect_video_temporal_changes(
                 "max_changed_pixel_fraction": round(
                     max(t["changed_pixel_fraction"] for t in window_transitions), 5
                 ) if window_transitions else None,
+                "mean_motion_compensated_changed_pixel_fraction": round(
+                    sum(t["motion_compensated_changed_pixel_fraction"]
+                        for t in window_transitions) / len(window_transitions), 5
+                ) if window_transitions else None,
+                "motion_compensated_transition_count": sum(
+                    1 for t in window_transitions if t["camera_motion_compensated"]
+                ),
             })
 
         return {
@@ -220,6 +315,11 @@ def inspect_video_temporal_changes(
                     candle_interval / sample_interval, 3
                 ),
                 "sample_count": len(samples),
+                "failed_sample_count": failed_sample_count,
+                "timestamp_policy": "decoder_position_when_available_else_frame_index_over_fps",
+                "camera_motion_compensation": (
+                    "best_effort_ecc_euclidean; raw pixel-change metrics are retained"
+                ),
             },
             "samples": samples,
             "windows": windows,
@@ -228,7 +328,8 @@ def inspect_video_temporal_changes(
             "signal_available": False,
             "reason": (
                 "Visual pixel changes were measured inside the supplied ROI only. "
-                "These measurements cannot identify candle boundaries, confirm the "
+                "Best-effort global ECC alignment is reported separately and may fail; raw " 
+                "pixel changes are always retained. These measurements cannot identify candle boundaries, confirm the "
                 "configured candle interval, recover OHLC, or generate a signal."
             ),
         }
