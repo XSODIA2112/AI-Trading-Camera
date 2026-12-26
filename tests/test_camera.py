@@ -49,6 +49,17 @@ class CameraTests(unittest.TestCase):
         self.assertEqual(result.image_format, "jpeg")
         self.assertIn("could not be fully decoded", result.reason)
 
+    def test_image_exceeding_pixel_safety_limit_is_rejected(self):
+        output = io.BytesIO()
+        Image.new("RGB", (64, 48), (40, 80, 120)).save(output, format="PNG")
+        # Keep encoded size small while declaring dimensions above the pixel cap.
+        data = bytearray(output.getvalue())
+        data[16:20] = (10000).to_bytes(4, "big")
+        data[20:24] = (5000).to_bytes(4, "big")
+        result = inspect_image(bytes(data))
+        self.assertFalse(result.valid)
+        self.assertIn("pixel safety limit", result.reason)
+
     def test_oversized_image_rejected(self):
         result = inspect_image(make_image(), max_bytes=8)
         self.assertFalse(result.valid)
