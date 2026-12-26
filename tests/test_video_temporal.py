@@ -15,6 +15,7 @@ class FakeCapture:
         self.frames = frames
         self.fps = fps
         self.index = 0
+        self.last_read_index = 0
         self.released = False
 
     def isOpened(self):
@@ -29,6 +30,8 @@ class FakeCapture:
             return self.frames[0].shape[1]
         if prop == cv2.CAP_PROP_FRAME_HEIGHT:
             return self.frames[0].shape[0]
+        if prop == cv2.CAP_PROP_POS_MSEC:
+            return self.last_read_index / self.fps * 1000
         return 0
 
     def set(self, prop, value):
@@ -39,6 +42,7 @@ class FakeCapture:
 
     def read(self):
         if 0 <= self.index < len(self.frames):
+            self.last_read_index = self.index
             frame = self.frames[self.index].copy()
             self.index += 1
             return True, frame
@@ -89,6 +93,30 @@ class VideoTemporalTests(unittest.TestCase):
         self.assertFalse(result["ohlc_available"])
         self.assertFalse(result["signal_available"])
         self.assertTrue(fake.released)
+
+
+    def test_samples_report_decoder_timestamps_and_camera_motion_metrics(self):
+        frames = []
+        for index in range(20):
+            frame = np.zeros((80, 120, 3), dtype=np.uint8)
+            cv2.rectangle(frame, (20 + index, 20), (70 + index, 60), (255, 255, 255), -1)
+            frames.append(frame)
+        fake = FakeCapture(frames, 4.0)
+        with patch("cv2.VideoCapture", return_value=fake):
+            result = inspect_video_temporal_changes(
+                b"video", {"x": 10, "y": 10, "width": 100, "height": 60},
+                candle_interval_seconds=5,
+                sample_interval_seconds=1,
+            )
+        self.assertTrue(result["available"], result["reason"])
+        self.assertEqual(result["samples"][1]["timestamp_source"], "decoder_position")
+        self.assertAlmostEqual(result["samples"][1]["time_seconds"], 1.0)
+        self.assertIn("camera_motion_compensated", result["samples"][1])
+        self.assertIn("motion_compensated_changed_pixel_fraction", result["samples"][1])
+        self.assertIn("failed_sample_count", result["sampling"])
+        self.assertIn("mean_motion_compensated_changed_pixel_fraction", result["windows"][0])
+        self.assertFalse(result["ohlc_available"])
+        self.assertFalse(result["signal_available"])
 
     def test_invalid_timing_options_fail_closed(self):
         self.assertFalse(inspect_video_temporal_changes(
