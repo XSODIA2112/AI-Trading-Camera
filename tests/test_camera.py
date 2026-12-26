@@ -1,5 +1,6 @@
 import io
 import unittest
+import zlib
 
 from PIL import Image
 
@@ -24,7 +25,7 @@ class CameraTests(unittest.TestCase):
         self.assertTrue(result.valid)
         self.assertEqual(result.image_format, "jpeg")
         self.assertEqual((result.width, result.height), (64, 48))
-        self.assertIn("decoded and validated", result.reason)
+        self.assertIn("decoded and orientation-normalized", result.reason)
 
     def test_real_png_is_decoded_and_accepted(self):
         result = inspect_image(make_image("PNG"))
@@ -56,6 +57,7 @@ class CameraTests(unittest.TestCase):
         data = bytearray(output.getvalue())
         data[16:20] = (10000).to_bytes(4, "big")
         data[20:24] = (5000).to_bytes(4, "big")
+        data[29:33] = zlib.crc32(data[12:29]).to_bytes(4, "big")
         result = inspect_image(bytes(data))
         self.assertFalse(result.valid)
         self.assertIn("pixel safety limit", result.reason)
