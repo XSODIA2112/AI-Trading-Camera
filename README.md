@@ -8,7 +8,7 @@ Android-friendly camera interface for inspecting a Pocket Option chart. This is 
 - Capture one frame per second while analysis is enabled.
 - Send frames to the local HTTP server.
 - Validate upload framing, image type, and configured size.
-- Optional Pillow-based detection of colored candle-like pixel regions in screenshots. This reports image geometry only; it does not claim calibrated OHLC prices.
+- Optional Pillow-based detection of colored candle-like pixel regions in screenshots. The API exposes normalized body/wick geometry for inspection; it does not claim calibrated OHLC prices.
 - Standard spot-FX candle retrieval through Twelve Data when an API key is configured. Results are explicitly labelled `FOREX_STANDARD`, never OTC.
 - SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 on validated provider OHLC data.
 - Return `WAIT` for camera screenshots until price-axis calibration and reliable OHLC extraction are implemented. No fabricated entry price, confidence, or CALL/PUT signal.
