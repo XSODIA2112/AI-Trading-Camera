@@ -67,7 +67,7 @@ class MomentumBacktestTests(unittest.TestCase):
         )
         self.assertEqual(result["metrics"]["trades"], 1)
         self.assertEqual(result["trades"][0]["exit_price"], 0.0)
-        self.assertLess(result["trades"][0]["pnl_usd"], 0)
+        self.assertAlmostEqual(result["trades"][0]["pnl_usd"], -10.0, places=6)
 
     def test_insufficient_history_fails(self):
         with self.assertRaises(BacktestError):
