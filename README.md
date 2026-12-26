@@ -65,6 +65,14 @@ A second, longer Pocket Option camera video was reviewed: 720x1280, approximatel
 
 A further user-supplied clip was reviewed: 1280x720 encoded frames, approximately 16.65 FPS, 688 frames, and 41.31 seconds. Sampled frames show a stable camera position with visible chart activity, but the monitor/chart is captured sideways within the frame and the price-axis text is too small/soft with glare for dependable OCR. The user confirmed that both the candle interval and trade expiry are 5 seconds; this is user-provided configuration, not independently inferred from the video. This clip is suitable as a manual orientation/temporal test sample only. It does not validate perspective correction, price-axis calibration, OHLC extraction, or signal generation. The video is not committed to the repository.
 
+## Offline 5-second video temporal inspection
+
+A standalone helper, `backend/video_temporal.py`, now samples a video at a caller-selected cadence and measures raw pixel changes inside a caller-supplied chart ROI. The ROI is specified in coordinates after optional rotation. The helper groups the samples into configured candle-interval windows, but deliberately does not label candle boundaries or infer OHLC. It is not connected to either HTTP analysis endpoint; MP4 upload/processing remains unsupported by the live API.
+
+The latest 41.31-second user clip was inspected offline after a 90-degree counter-clockwise rotation. A manually selected chart-plot ROI (x=245, y=170, width=650, height=365 in the oriented 1280x720 frame) was sampled every second: 42 frames total. The configured 5-second interval yields eight complete 5-second windows plus a final partial window. Across adjacent one-second samples, the mean fraction of ROI pixels whose grayscale difference reached the helper's 18/255 threshold was approximately 14.2%. This is a raw visual-change measure; camera movement, chart overlays, grid/background, flicker, and moving price markers can contribute. It is not evidence that a new candle formed every five seconds and does not independently verify the user's configured interval or trade expiry.
+
+The user-confirmed 5-second candle interval and 5-second trade expiry remain separate settings. The helper returns `candle_interval_confirmed=false`, `ohlc_available=false`, and `signal_available=false` by design. Its tests use synthetic video frames to validate time-window sampling, ROI validation, orientation, and fail-closed behavior. The uploaded user video is not committed to the repository.
+
 ## Price Axis OCR prototype\n\n`backend/price_axis_ocr.py` is a standalone optional adapter for a caller-supplied price-axis crop. It applies EXIF orientation, enlarges and sharpens the crop, accepts numeric labels above a configurable OCR-confidence threshold, requires at least three monotonic ticks, and validates the linear pixel-to-price scale. Missing dependencies, out-of-bounds crops, low-confidence labels, ambiguous number formats, and inconsistent scales fail closed.\n\nIt is deliberately not connected to `/api/analyze`: automatic axis-crop localization and validation against labeled real-device images are still required. Install the Python wrapper with `python -m pip install -r requirements-ocr.txt` and install the Tesseract executable separately through the OS package manager. This stage calibrates pixel coordinates only; it does not create OHLC or trading signals.\n\n## Perspective correction prototype
 
 A separate OpenCV helper (`backend/perspective.py`) now experiments with detecting a clear landscape quadrilateral and applying a perspective transform. It is covered by synthetic tilted-panel and blank-image tests, but it is deliberately **not connected to live camera analysis** yet. Real-device samples with labeled monitor corners are required before enabling it; false perspective transforms could distort chart geometry.
@@ -93,7 +101,7 @@ No Forex feed is treated as Pocket Option OTC data. No broker login, account cre
 
 ## Project layout
 
-- `backend/`: HTTP API, image validation, optional visual chart detector, standard-FX provider adapter, technical indicators, conservative signal engine, and dependency-free Termux server.
+- `backend/`: HTTP API, image validation, optional visual chart detector, offline video temporal-inspection helper, standard-FX provider adapter, technical indicators, conservative signal engine, and dependency-free Termux server.
 - `frontend/`: responsive camera interface.
 - `tests/`: unit and HTTP API tests.
 
