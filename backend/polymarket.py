@@ -99,7 +99,13 @@ def get_price_history(token_id: str, start_ts: int, end_ts: int, fidelity: int =
                 timestamp = point.get("timestamp")
                 price = point.get("price")
                 if timestamp is not None and price is not None:
-                    history.append({"t": timestamp, "p": price})
+                    try:
+                        point_timestamp = int(timestamp)
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+                    # Keep the API's documented [start, end) range exact.
+                    if start_ts <= point_timestamp < end_ts:
+                        history.append({"t": point_timestamp, "p": price})
             pagination = payload.get("pagination") or {}
             next_cursor = pagination.get("next_cursor")
             if not next_cursor:
