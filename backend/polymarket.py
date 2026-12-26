@@ -127,7 +127,14 @@ def _as_list(value):
 def _normalize_market(item: dict):
     outcomes = _as_list(item.get("outcomes"))
     prices = _as_list(item.get("outcomePrices"))
-    token_ids = _as_list(item.get("clobTokenIds"))
+    version = str(item.get("version") or ("v1" if item.get("clobTokenIds") else "")).lower()
+    if version == "v2":
+        # Polymarket Protocol V2 markets use positionIds, not CTF clobTokenIds.
+        token_ids = _as_list(item.get("positionIds"))
+    elif version == "v1":
+        token_ids = _as_list(item.get("clobTokenIds"))
+    else:
+        token_ids = []
     tokens = []
     for index, outcome in enumerate(outcomes):
         tokens.append({
@@ -139,6 +146,7 @@ def _normalize_market(item: dict):
         "id": str(item.get("id", "")),
         "question": item.get("question") or item.get("title") or "Untitled market",
         "slug": item.get("slug", ""),
+        "version": version or "unsupported",
         "active": bool(item.get("active")),
         "closed": bool(item.get("closed")),
         "volume_24h": item.get("volume24hr"),
