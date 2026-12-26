@@ -1,6 +1,7 @@
 """Read-only clients for Polymarket public market-data APIs."""
 from __future__ import annotations
 
+import gzip
 import json
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -18,11 +19,18 @@ def _get_json(base: str, path: str, params: dict | None = None):
     query = f"?{urlencode(params)}" if params else ""
     request = Request(
         f"{base}{path}{query}",
-        headers={"User-Agent": "Polymarket-AI-Analyzer/1.0", "Accept": "application/json"},
+        headers={
+            "User-Agent": "Polymarket-AI-Analyzer/1.0",
+            "Accept": "application/json",
+            "Accept-Encoding": "gzip",
+        },
     )
     try:
-        with urlopen(request, timeout=12) as response:
-            return json.loads(response.read().decode("utf-8"))
+        with urlopen(request, timeout=20) as response:
+            body = response.read()
+            if response.headers.get("Content-Encoding", "").lower() == "gzip":
+                body = gzip.decompress(body)
+            return json.loads(body.decode("utf-8"))
     except Exception as exc:
         raise PolymarketAPIError(f"Polymarket API request failed: {exc}") from exc
 
