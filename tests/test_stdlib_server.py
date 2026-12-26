@@ -8,12 +8,12 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from backend.stdlib_server import create_server
+from backend.stdlib_server import create_server, _analyze_image
 
 
-def make_jpeg():
+def make_jpeg(width=64, height=48):
     output = io.BytesIO()
-    Image.new("RGB", (64, 48), (40, 80, 120)).save(output, format="JPEG")
+    Image.new("RGB", (width, height), (40, 80, 120)).save(output, format="JPEG")
     return output.getvalue()
 
 
@@ -105,7 +105,7 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(status, 503)
         self.assertIn("TWELVE_DATA_API_KEY", body["detail"])
 
-    def test_valid_jpeg_upload_returns_wait(self):
+    def test_valid_jpeg_upload_returns_wait_for_unsupported_small_layout(self):
         status, body, _ = self.post_image(make_jpeg())
         self.assertEqual(status, 200)
         self.assertEqual(body["decision"], "WAIT")
@@ -115,7 +115,42 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(body["image"]["height"], 48)
         self.assertFalse(body["chart"]["ohlc_available"])
         self.assertEqual(body["chart"]["visual_candles"], [])
-        self.assertEqual(body["chart"]["coordinate_system"], "normalized_image_pixels")
+        self.assertEqual(body["chart"]["coordinate_system"], "normalized_original_image")
+        self.assertFalse(body["chart"]["region"]["detected"])
+        self.assertFalse(body["chart"]["roi_applied"])
+
+    def test_supported_pocket_option_layout_passes_roi_to_detector(self):
+        with patch("backend.stdlib_server.detect_chart") as mocked_detector:
+            mocked_detector.return_value = {
+                "detected": False,
+                "visual_candles": [],
+                "count": 0,
+                "coordinate_system": "normalized_original_image",
+                "price_levels_available": False,
+                "ohlc_available": False,
+                "roi_applied": True,
+                "reason": "No candle candidates.",
+            }
+            result = _analyze_image(make_jpeg(1920, 1080), "image/jpeg")
+
+        expected_roi = {
+            "x": 64,
+            "y": 184,
+            "width": 1212,
+            "height": 683,
+            "x_left": 0.03333,
+            "y_top": 0.17037,
+            "x_right": 0.66458,
+            "y_bottom": 0.80278,
+        }
+        args, kwargs = mocked_detector.call_args
+        self.assertEqual(args[0], make_jpeg(1920, 1080))
+        self.assertEqual(kwargs["roi"], expected_roi)
+        self.assertTrue(kwargs["require_roi"])
+        self.assertTrue(result["chart"]["region"]["detected"])
+        self.assertTrue(result["chart"]["roi_applied"])
+        self.assertEqual(result["decision"], "WAIT")
+        self.assertFalse(result["chart"]["ohlc_available"])
 
     def test_corrupt_jpeg_signature_is_rejected(self):
         status, body, _ = self.post_image(b"\xff\xd8\xff" + b"not-a-real-jpeg")
