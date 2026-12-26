@@ -1,3 +1,4 @@
-# Optional image-pixel inspection for chart screenshots.
-# The HTTP server and camera upload path still work without this package.
+# Optional image-pixel inspection and chart-boundary detection.
+# The HTTP server and camera upload path still work without these packages.
 Pillow>=10.0,<13
+opencv-python-headless>=4.8,<5
