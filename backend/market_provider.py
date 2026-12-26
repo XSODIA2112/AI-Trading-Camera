@@ -32,8 +32,8 @@ def fetch_forex_candles(
     """Fetch and normalize Twelve Data spot-FX candles; never label them OTC."""
     symbol = symbol.strip().upper()
     interval = interval.strip().lower()
-    if not SYMBOL_PATTERN.fullmatch(symbol):
-        raise MarketDataError("Use a standard FX pair in BASE/QUOTE format, for example EUR/USD.")
+    if not SYMBOL_PATTERN.fullmatch(symbol) or "OTC" in symbol.split("/"):
+        raise MarketDataError("Use a standard FX pair in BASE/QUOTE format, for example EUR/USD. OTC instruments are not supported by this provider.")
     if interval not in ALLOWED_INTERVALS:
         raise MarketDataError("Unsupported interval. Choose 1min, 5min, 15min, 30min, 45min, 1h, 2h, 4h, or 1day.")
     if isinstance(outputsize, bool) or not isinstance(outputsize, int) or not 35 <= outputsize <= 500:
