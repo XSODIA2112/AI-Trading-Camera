@@ -23,6 +23,8 @@ def _unavailable(reason: str) -> dict:
 
 
 def _finite_positive(value, name: str):
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a positive finite number.")
     try:
         numeric = float(value)
     except (TypeError, ValueError, OverflowError):
@@ -91,7 +93,7 @@ def inspect_video_temporal_changes(
     try:
         candle_interval = _finite_positive(candle_interval_seconds, "candle_interval_seconds")
         sample_interval = _finite_positive(sample_interval_seconds, "sample_interval_seconds")
-        if rotation not in {"none", "cw90", "ccw90", "180"}:
+        if not isinstance(rotation, str) or rotation not in {"none", "cw90", "ccw90", "180"}:
             raise ValueError("rotation must be one of: none, cw90, ccw90, 180.")
     except ValueError as exc:
         return _unavailable(str(exc))
