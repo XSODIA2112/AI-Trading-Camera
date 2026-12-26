@@ -44,7 +44,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, get_book(token_id))
             if parsed.path == "/api/analyze":
                 token_id = params.get("token_id", [""])[0]
-                return self._send(200, analyze_orderbook(get_book(token_id)))
+                outcome = params.get("outcome", ["YES"])[0].upper()
+                if outcome not in {"YES", "NO"}:
+                    raise ValueError("outcome must be YES or NO")
+                return self._send(200, analyze_orderbook(get_book(token_id), outcome=outcome))
             if parsed.path in ("/", "/index.html"):
                 return self._static("index.html", "text/html; charset=utf-8")
             if parsed.path == "/app.js":
