@@ -20,10 +20,10 @@ def make_jpeg():
 def multipart_body(image: bytes, image_type: str = "image/jpeg", field: str = "frame"):
     boundary = "camera-test-boundary"
     body = (
-        f"--{boundary}\\r\\n"
-        f'Content-Disposition: form-data; name="{field}"; filename="camera.jpg"\\r\\n'
-        f"Content-Type: {image_type}\\r\\n\\r\\n"
-    ).encode("ascii") + image + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="{field}"; filename="camera.jpg"\r\n'
+        f"Content-Type: {image_type}\r\n\r\n"
+    ).encode("ascii") + image + f"\r\n--{boundary}--\r\n".encode("ascii")
     return boundary, body
 
 
@@ -115,7 +115,7 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(body["image"]["height"], 48)
 
     def test_corrupt_jpeg_signature_is_rejected(self):
-        status, body, _ = self.post_image(b"\\xff\\xd8\\xff" + b"not-a-real-jpeg")
+        status, body, _ = self.post_image(b"\xff\xd8\xff" + b"not-a-real-jpeg")
         self.assertEqual(status, 400)
         self.assertIn("could not be fully decoded", body["detail"])
 
@@ -136,7 +136,7 @@ class StandardLibraryServerTests(unittest.TestCase):
 
     def test_oversized_image_is_rejected(self):
         with patch("backend.stdlib_server.MAX_IMAGE_BYTES", 32):
-            status, body, _ = self.post_image(b"\\xff\\xd8\\xff" + b"x" * 30)
+            status, body, _ = self.post_image(b"\xff\xd8\xff" + b"x" * 30)
         self.assertEqual(status, 413)
         self.assertIn("size limit", body["detail"])
 
