@@ -1,3 +1,4 @@
+import io
 import json
 import threading
 import unittest
@@ -5,16 +6,24 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest.mock import patch
 
+from PIL import Image
+
 from backend.stdlib_server import create_server
+
+
+def make_jpeg():
+    output = io.BytesIO()
+    Image.new("RGB", (64, 48), (40, 80, 120)).save(output, format="JPEG")
+    return output.getvalue()
 
 
 def multipart_body(image: bytes, image_type: str = "image/jpeg", field: str = "frame"):
     boundary = "camera-test-boundary"
     body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="{field}"; filename="camera.jpg"\r\n'
-        f"Content-Type: {image_type}\r\n\r\n"
-    ).encode("ascii") + image + f"\r\n--{boundary}--\r\n".encode("ascii")
+        f"--{boundary}\\r\\n"
+        f'Content-Disposition: form-data; name="{field}"; filename="camera.jpg"\\r\\n'
+        f"Content-Type: {image_type}\\r\\n\\r\\n"
+    ).encode("ascii") + image + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
     return boundary, body
 
 
@@ -73,6 +82,12 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertIn(b"sendFrame", body)
         self.assertEqual(headers.get_content_type(), "text/javascript")
 
+    def test_manifest_is_served(self):
+        status, body, headers = self.request("/static/manifest.webmanifest")
+        self.assertEqual(status, 200)
+        self.assertIn(b"AI Trading Camera", body)
+        self.assertEqual(headers.get_content_type(), "application/manifest+json")
+
     def test_health_endpoint_reports_wait(self):
         status, body, _ = self.request("/api/health")
         self.assertEqual(status, 200)
@@ -85,18 +100,24 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertIn("BASE/QUOTE", body["detail"])
 
     def test_market_endpoint_requires_provider_api_key(self):
-        from unittest.mock import patch
         with patch.dict("os.environ", {}, clear=True):
             status, body, _ = self.request("/api/market/candles?symbol=EUR%2FUSD&interval=1min&outputsize=40")
         self.assertEqual(status, 503)
         self.assertIn("TWELVE_DATA_API_KEY", body["detail"])
 
     def test_valid_jpeg_upload_returns_wait(self):
-        status, body, _ = self.post_image(b"\xff\xd8\xff" + b"camera-frame")
+        status, body, _ = self.post_image(make_jpeg())
         self.assertEqual(status, 200)
         self.assertEqual(body["decision"], "WAIT")
         self.assertEqual(body["indicators"], {})
         self.assertEqual(body["image"]["format"], "jpeg")
+        self.assertEqual(body["image"]["width"], 64)
+        self.assertEqual(body["image"]["height"], 48)
+
+    def test_corrupt_jpeg_signature_is_rejected(self):
+        status, body, _ = self.post_image(b"\\xff\\xd8\\xff" + b"not-a-real-jpeg")
+        self.assertEqual(status, 400)
+        self.assertIn("could not be fully decoded", body["detail"])
 
     def test_unsupported_image_mime_type_is_rejected(self):
         status, body, _ = self.post_image(b"GIF89a", "image/gif")
@@ -109,13 +130,13 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertIn("Unsupported image", body["detail"])
 
     def test_missing_frame_field_is_rejected(self):
-        status, body, _ = self.post_image(b"\xff\xd8\xff", field="other")
+        status, body, _ = self.post_image(make_jpeg(), field="other")
         self.assertEqual(status, 400)
         self.assertIn("frame", body["detail"])
 
     def test_oversized_image_is_rejected(self):
         with patch("backend.stdlib_server.MAX_IMAGE_BYTES", 32):
-            status, body, _ = self.post_image(b"\xff\xd8\xff" + b"x" * 30)
+            status, body, _ = self.post_image(b"\\xff\\xd8\\xff" + b"x" * 30)
         self.assertEqual(status, 413)
         self.assertIn("size limit", body["detail"])
 
