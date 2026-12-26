@@ -1,8 +1,8 @@
 """Dependency-free HTTP server for running the camera prototype in Termux.
 
 This server preserves the browser API routes without FastAPI, Uvicorn, or
-python-multipart. It validates upload framing and image signatures, but does
-not decode pixels or claim to recognize chart candles.
+python-multipart. Screenshot analysis uses the same conservative chart ROI
+policy as the FastAPI application and fails closed for unsupported layouts.
 """
 from email.parser import BytesParser
 from email.policy import default
@@ -18,6 +18,7 @@ from .market_data import MarketDataError
 
 from .camera import inspect_image
 from .chart_detection import detect_chart
+from .chart_region import detect_chart_region
 from .technical_analysis import analyze_candles
 from .signal_engine import make_signal
 from .security import MAX_IMAGE_BYTES
@@ -35,7 +36,24 @@ def _analyze_image(image_data: bytes, image_type: str) -> dict:
     if not check.valid:
         raise ValueError(check.reason)
 
-    chart = detect_chart(image_data)
+    if isinstance(check.width, int) and isinstance(check.height, int):
+        chart_region = detect_chart_region(check.width, check.height)
+    else:
+        chart_region = {
+            "detected": False,
+            "region": None,
+            "method": "image_dimensions_unavailable",
+            "confidence": 0.0,
+            "reason": "Image dimensions are unavailable; chart region was not guessed.",
+            "ohlc_available": False,
+        }
+
+    # Never scan the full screenshot: candle detection requires a supported ROI.
+    chart = detect_chart(
+        image_data,
+        roi=chart_region.get("region"),
+        require_roi=True,
+    )
     technical = analyze_candles(chart.get("candles", []))
     signal = make_signal(chart, technical)
     return {
@@ -48,9 +66,11 @@ def _analyze_image(image_data: bytes, image_type: str) -> dict:
             "detected": chart.get("detected", False),
             "count": chart.get("count", 0),
             "visual_candles": chart.get("visual_candles", []),
-            "coordinate_system": chart.get("coordinate_system", "normalized_image_pixels"),
+            "coordinate_system": chart.get("coordinate_system", "normalized_original_image"),
             "price_levels_available": chart.get("price_levels_available", False),
             "ohlc_available": chart.get("ohlc_available", False),
+            "roi_applied": chart.get("roi_applied", False),
+            "region": chart_region,
             "reason": chart.get("reason", "Chart inspection unavailable."),
         },
         "reason": signal["reason"],
