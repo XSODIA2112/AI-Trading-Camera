@@ -27,6 +27,15 @@ python -m backend.stdlib_server
 
 Open http://127.0.0.1:8000 in the same phone. Grant camera permission and keep Termux running. Stop the server with Ctrl+C.
 
+For standard Forex market data, create your own Twelve Data API key and set it in the Termux shell before starting the server:
+
+```bash
+export TWELVE_DATA_API_KEY="YOUR_API_KEY"
+python -m backend.stdlib_server
+```
+
+Do not paste your API key into GitHub source files, screenshots, or this chat. Without the key, camera upload remains available but the Forex data endpoint returns a clear configuration error.
+
 The server binds to `127.0.0.1` by default. Keep it on localhost unless you understand the network exposure implications.
 
 ## Optional FastAPI server
