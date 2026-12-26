@@ -79,6 +79,7 @@ def detect_chart_region(image_width: int, image_height: int) -> dict:
             ["browser_chrome", "left_navigation", "right_trade_panel", "desktop_taskbar"],
         )
 
+    aspect = image_width / image_height
     # Second supplied screenshot: chart-focused capture at 1500x952, with a
     # narrow remnant of the right sentiment meter and price scale. The ROI
     # retains the plot and excludes the toolbar/time-axis margins only.
