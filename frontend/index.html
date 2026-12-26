@@ -2,34 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Camera-based chart inspection prototype">
-  <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/styles.css">
-  <title>AI Trading Camera</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>Polymarket AI Analyzer</title>
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <main class="app">
-    <header><p class="eyebrow">ANDROID · POCKET OPTION · OTC</p><h1>AI Trading Camera</h1><p class="muted">Analysis only — no automatic trades</p></header>
-    <section class="camera-panel">
-      <video id="video" autoplay muted playsinline></video>
-      <div id="cameraPlaceholder" class="placeholder">Camera is off</div>
+  <header class="topbar">
+    <div><span class="eyebrow">READ-ONLY MARKET INTELLIGENCE</span><h1>Polymarket <span>Analyzer</span></h1></div>
+    <div class="status"><i></i><span id="connection">Connecting…</span></div>
+  </header>
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">MARKET SCANNER</p><h2>Find the signal in the market.</h2><p class="muted">Live public market data, order-book structure, and transparent experimental analysis.</p></div>
+      <button id="refresh">Refresh markets</button>
     </section>
-    <div class="actions">
-      <button id="startCamera">Start camera</button>
-      <button id="stopCamera" class="secondary" disabled>Stop camera</button>
-      <button id="toggleAnalysis" class="secondary" disabled>Start analysis</button>
-    </div>
-    <section class="result" aria-live="polite">
-      <div class="decision">WAIT</div>
-      <p id="status">Start the camera to begin.</p>
-      <p id="details" class="muted">No entry or duration is provided by this prototype.</p>
-      <p id="lastFrame" class="muted">No frame sent yet.</p>
-    </section>
-    <p class="warning">Prototype only. Camera images are not live market data. Do not use this output as a trading recommendation.</p>
-    <canvas id="canvas" hidden></canvas>
+    <section class="notice"><strong>Research mode only.</strong> Signals are heuristic observations, not financial advice or trade instructions. No orders can be placed from this app.</section>
+    <section class="toolbar"><input id="search" type="search" placeholder="Search markets…"><span id="market-count">0 markets</span></section>
+    <section id="markets" class="markets"><div class="empty">Loading active markets…</div></section>
+    <section id="detail" class="detail hidden"></section>
   </main>
-  <script src="/static/app.js"></script>
+  <footer>Data: Polymarket public Gamma + CLOB APIs · Experimental heuristic · Trading disabled</footer>
+  <script src="/app.js" defer></script>
 </body>
 </html>

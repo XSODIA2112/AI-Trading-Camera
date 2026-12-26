@@ -1,4 +1,0 @@
-import os
-
-MAX_IMAGE_BYTES = int(os.getenv("MAX_IMAGE_BYTES", "5000000"))
-CAPTURE_INTERVAL_SECONDS = max(1, int(os.getenv("CAPTURE_INTERVAL_SECONDS", "1")))

@@ -1,45 +1,56 @@
-# AI Trading Camera
+# Polymarket AI Analyzer
 
-Android-friendly PWA that analyzes a live camera view of a Pocket Option chart. It is an **analysis-only prototype**: it never places trades, logs into Pocket Option, or promises profitable signals.
+A read-only Polymarket market-data dashboard and experimental signal monitor. The previous camera/Forex application is replaced on this branch; the original project remains on `main`.
 
-## Current scope
-- Rear-camera preview in a mobile browser.
-- Capture one frame per second while analysis is enabled.
-- Send frames to the local FastAPI server.
-- Validate image type/size and report whether the frame can be inspected.
-- Return `WAIT` until chart/candle recognition is implemented and validated. No fabricated OHLC, entry price, confidence, or CALL/PUT signal.
+## What it does
+
+- Discovers active markets through the public Gamma API.
+- Reads public CLOB order books for YES/NO outcome tokens.
+- Calculates spread and top-of-book depth imbalance.
+- Displays a conservative `YES_BIAS`, `NO_BIAS`, or `WAIT` observation with the underlying measurements.
+- Keeps all trading disabled. No wallet, private key, order placement, or automatic execution is implemented.
 
 ## Requirements
-- Python 3.10+
-- Android browser with camera permission
-- Termux or another Python environment
 
-## Run in Termux
+- Python 3.11+
+- No third-party Python packages required for the backend.
+
+## Run
+
 ```bash
-pkg update -y
-pkg install python git -y
-git clone https://github.com/XSODIA2112/AI-Trading-Camera.git
-cd AI-Trading-Camera
-python -m pip install -r requirements.txt
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+python -m backend.server
 ```
-Open http://127.0.0.1:8000 in the same phone. Camera access is permitted on localhost. Keep Termux running.
 
-## Use
-1. Open the page and grant camera permission.
-2. Select **Start camera**.
-3. Select **Start analysis** to send one frame each second.
-4. The current prototype reports `WAIT`; inspect the reason shown on screen.
+Open http://127.0.0.1:8000.
 
-## Important limitations
-A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The current version does not recognize candle OHLC or compute validated indicators. Do not use its output as trading advice.
+To expose the dashboard on your local network, run with an explicit host:
 
-## Project layout
-- `backend/`: API, image checks, chart/technical-analysis placeholders, conservative signal engine.
-- `frontend/`: responsive PWA camera interface.
-- `tests/`: unit tests for image validation and WAIT behavior.
+```bash
+HOST=0.0.0.0 PORT=8000 python -m backend.server
+```
+
+Only do this on a trusted network. The server is read-only and does not need API keys for public market data.
+
+## Data sources
+
+- Gamma: `https://gamma-api.polymarket.com` — market discovery and metadata.
+- CLOB: `https://clob.polymarket.com` — public order-book snapshots.
+
+The app intentionally does not send orders. Public data can be delayed, incomplete, thinly traded, or change between requests.
+
+## Signal limitations
+
+The initial signal is a transparent order-book heuristic, not a trained AI model or a forecast. It uses only the visible top five bid/ask levels and spread. It does not account for fees, slippage, hidden liquidity, news, resolution risk, or market manipulation. `YES_BIAS` / `NO_BIAS` are research labels, not instructions to trade. If the book is missing, crossed, too wide, or too thin, the result is `WAIT`.
 
 ## Tests
+
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Roadmap
+
+1. Add pagination, category filters, and market search.
+2. Add WebSocket live updates with reconnect and heartbeat handling.
+3. Store snapshots and build replay/backtesting.
+4. Evaluate signals out-of-sample before considering any execution features.
