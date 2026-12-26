@@ -62,6 +62,10 @@ A supplied 23-second Pocket Option camera video was also reviewed. Its encoded f
 
 A second, longer Pocket Option camera video was reviewed: 720x1280, approximately 16.62 FPS, 551 frames, and 33.15 seconds. Its landscape display is recorded sideways and should be normalized by a 90-degree counter-clockwise rotation before analysis. Sampled frames show candle/chart changes while the camera framing remains broadly stable; the monitor is photographed at an oblique angle. This is useful as an orientation and temporal-tracking test sample, but perspective correction, stable screen-boundary detection, and OHLC extraction are not yet validated. The uploaded video itself is not committed to the repository.
 
+## Perspective correction prototype
+
+A separate OpenCV helper (`backend/perspective.py`) now experiments with detecting a clear landscape quadrilateral and applying a perspective transform. It is covered by synthetic tilted-panel and blank-image tests, but it is deliberately **not connected to live camera analysis** yet. Real-device samples with labeled monitor corners are required before enabling it; false perspective transforms could distort chart geometry.
+
 ## Important limitations
 
 A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The optional OpenCV region detector identifies candidate plot boundaries from grid and line structure; it is not a trained model and its confidence values are engineering gates, not statistically validated probabilities. The Pillow candle detector then identifies colored candle-like regions and their normalized pixel geometry inside the accepted ROI. Neither component reads the price axis, recovers broker price levels, or produces calibrated OHLC from a screenshot. Camera-derived pixel coordinates are never passed to market indicators. Install the optional vision dependencies with `python -m pip install -r requirements-vision.txt`. Without them, camera upload and the HTTP API still work, but image-content and pixel inspection are unavailable.
