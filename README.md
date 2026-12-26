@@ -8,7 +8,8 @@ Android-friendly camera interface for inspecting a Pocket Option chart. This is 
 - Capture one frame per second while analysis is enabled.
 - Send frames to the local HTTP server.
 - Validate upload framing, image type, and configured size.
-- Optional Pillow-based detection of colored candle-like pixel regions in screenshots. The API exposes normalized body/wick geometry for inspection; it does not claim calibrated OHLC prices.
+- Optional OpenCV-based chart-region detection from repeated horizontal grid lines and independent vertical structure, with conservative fail-closed behavior.
+- Optional Pillow-based detection of colored candle-like pixel regions inside a supported ROI. The API exposes normalized body/wick geometry for inspection; it does not claim calibrated OHLC prices.
 - Standard spot-FX candle retrieval through Twelve Data when an API key is configured. Results are explicitly labelled `FOREX_STANDARD`, never OTC.
 - SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 on validated provider OHLC data.
 - Return `WAIT` for camera screenshots until price-axis calibration and reliable OHLC extraction are implemented. No fabricated entry price, confidence, or CALL/PUT signal.
@@ -53,7 +54,7 @@ The FastAPI dependency set is optional; it is not needed for the recommended Ter
 
 ## Screenshot layout calibration
 
-The current Pocket Option ROI profiles are conservative estimates, not universal layout detection. Two photographed 1280x720 samples now show that identical image dimensions can contain different screen framing and chart bounds. The 1280x720 profile is therefore assigned confidence 0.30; the chart-focused 1500x952 profile is 0.45. Both are below the 0.50 pixel-inspection threshold, so the API reports the estimated region but deliberately skips candle-pixel inspection and returns WAIT. The supplied 1920x1080 desktop profile is 0.55 and may be inspected inside its estimated ROI only. These confidence values are engineering gates, not statistically validated probabilities.
+The API first attempts OpenCV image-content detection: it looks for at least five long, reasonably spaced horizontal grid lines plus independent vertical boundary structure. It rejects ambiguous geometry instead of guessing. If OpenCV cannot produce a sufficiently confident region, the API falls back to the supplied dimension-calibrated Pocket Option profiles. These are conservative estimates, not universal layout detection. Two photographed 1280x720 samples now show that identical image dimensions can contain different screen framing and chart bounds. The 1280x720 profile is therefore assigned confidence 0.30; the chart-focused 1500x952 profile is 0.45. Both are below the 0.50 pixel-inspection threshold, so the API reports the estimated region but deliberately skips candle-pixel inspection and returns WAIT. The supplied 1920x1080 desktop profile is 0.55 and may be inspected inside its estimated ROI only. These confidence values are engineering gates, not statistically validated probabilities.
 
 The two camera samples are evidence that resolution-only ROI selection is insufficient; neither establishes reliable perspective correction or a reusable camera-photo calibration. Other camera angles, framing, zoom levels, browser scaling, display sizes, and resolutions remain unsupported until chart bounds can be detected from image content and validated across samples. Do not interpret an accepted image upload as proof that its chart layout is supported.
 
@@ -63,7 +64,7 @@ A second, longer Pocket Option camera video was reviewed: 720x1280, approximatel
 
 ## Important limitations
 
-A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The optional chart detector uses Pillow to identify colored candle-like regions and their normalized pixel geometry. It does not yet read the price axis, recover broker price levels, or produce calibrated OHLC from a screenshot. Camera-derived pixel coordinates are never passed to market indicators. Install the optional vision dependency with `python -m pip install -r requirements-vision.txt`. Without Pillow, camera upload and the HTTP API still work, but pixel inspection reports that the optional dependency is missing.
+A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The optional OpenCV region detector identifies candidate plot boundaries from grid and line structure; it is not a trained model and its confidence values are engineering gates, not statistically validated probabilities. The Pillow candle detector then identifies colored candle-like regions and their normalized pixel geometry inside the accepted ROI. Neither component reads the price axis, recovers broker price levels, or produces calibrated OHLC from a screenshot. Camera-derived pixel coordinates are never passed to market indicators. Install the optional vision dependencies with `python -m pip install -r requirements-vision.txt`. Without them, camera upload and the HTTP API still work, but image-content and pixel inspection are unavailable.
 
 The Twelve Data adapter retrieves standard spot-FX OHLC candles when `TWELVE_DATA_API_KEY` is configured in the server environment. Example: `GET /api/market/candles?symbol=EUR%2FUSD&interval=1min&outputsize=100`. Twelve Data requires an API key; plan entitlements, symbol coverage, quotas, and real-time/delayed status are controlled by the provider. The app labels this feed `FOREX_STANDARD`. It is not Pocket Option OTC data; use the separate OTCharts adapter below for Pocket Option OTC quotes.
 
@@ -98,4 +99,4 @@ python -m pip install -r requirements-vision.txt
 python -m unittest discover -s tests -v
 ```
 
-The dependency-free HTTP server can still be run without Pillow; chart-pixel tests require Pillow.
+The dependency-free HTTP server can still be run without the optional vision dependencies; OpenCV chart-region and chart-pixel tests require the packages in `requirements-vision.txt`.
