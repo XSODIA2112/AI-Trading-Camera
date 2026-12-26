@@ -6,6 +6,7 @@ const stopCamera = document.querySelector("#stopCamera");
 const toggleAnalysis = document.querySelector("#toggleAnalysis");
 const statusText = document.querySelector("#status");
 const details = document.querySelector("#details");
+const indicatorsText = document.querySelector("#indicators");
 const lastFrame = document.querySelector("#lastFrame");
 
 let stream = null;
