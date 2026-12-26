@@ -143,6 +143,29 @@ def run_momentum_backtest(
         for trade in trades
     )
     total_fees = sum(trade["entry_fee_usd"] + trade["exit_fee_usd"] for trade in trades)
+
+    # Same-stake buy-and-hold benchmark, using the first tradable sample and
+    # the final observed/settlement sample. No-trade is the zero-PnL baseline.
+    buy_hold_pnl = 0.0
+    buy_hold_roi = 0.0
+    for entry_index, point in enumerate(points[:-1]):
+        raw_entry = point["p"]
+        if not 0 < raw_entry < 1:
+            continue
+        raw_exit = points[-1]["p"]
+        entry_exec = min(raw_entry * (1 + slippage), 0.999999)
+        exit_exec = max(raw_exit * (1 - slippage), 0.000001)
+        benchmark_shares = stake / (entry_exec * (1 + fee))
+        benchmark_entry_fee = benchmark_shares * entry_exec * fee
+        benchmark_exit_fee = benchmark_shares * exit_exec * fee
+        buy_hold_pnl = (
+            benchmark_shares * (exit_exec - entry_exec)
+            - benchmark_entry_fee - benchmark_exit_fee
+        )
+        benchmark_invested = benchmark_shares * entry_exec + benchmark_entry_fee
+        buy_hold_roi = buy_hold_pnl / benchmark_invested * 100 if benchmark_invested else 0.0
+        break
+
     count = len(trades)
     return {
         "strategy": "positive_momentum_next_sample_entry_fixed_horizon_v1",
@@ -179,6 +202,11 @@ def run_momentum_backtest(
             "max_drawdown_usd": round(max_drawdown, 6),
             "drawdown_method": "realized closed-trade equity only",
             "average_trade_pnl_usd": round(total_pnl / count, 6) if count else 0.0,
+        },
+        "benchmarks": {
+            "no_trade_pnl_usd": 0.0,
+            "buy_and_hold_pnl_usd": round(buy_hold_pnl, 6),
+            "buy_and_hold_roi_pct": round(buy_hold_roi, 4),
         },
         "equity_curve": equity_curve,
         "trades": trades,
