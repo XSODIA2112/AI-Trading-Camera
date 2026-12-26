@@ -82,7 +82,6 @@ async def analyze(frame: UploadFile = File(...)):
             "reason": "Image dimensions are unavailable; chart region was not guessed.",
             "ohlc_available": False,
         }
-    )
     # Skip pixel inspection when the estimated chart ROI is not trustworthy.
     if (not chart_region.get("region")
             or chart_region.get("confidence", 0.0) < MIN_ROI_CONFIDENCE):
