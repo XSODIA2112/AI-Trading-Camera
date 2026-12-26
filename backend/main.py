@@ -7,8 +7,8 @@ from .market_provider import MarketProviderError, fetch_forex_candles
 from .market_data import MarketDataError
 
 from .camera import inspect_image
-from .chart_detection import detect_chart
-from .chart_region import detect_chart_region
+from .chart_detection import detect_chart, skip_chart_detection
+from .chart_region import MIN_ROI_CONFIDENCE, detect_chart_region
 from .technical_analysis import analyze_candles
 from .signal_engine import make_signal
 from .security import MAX_IMAGE_BYTES
@@ -61,12 +61,19 @@ async def analyze(frame: UploadFile = File(...)):
             "ohlc_available": False,
         }
     )
-    # Fail closed: never scan the full screenshot when no supported ROI exists.
-    chart = detect_chart(
-        data,
-        roi=chart_region.get("region"),
-        require_roi=True,
-    )
+    # Skip pixel inspection when the estimated chart ROI is not trustworthy.
+    if (not chart_region.get("region")
+            or chart_region.get("confidence", 0.0) < MIN_ROI_CONFIDENCE):
+        chart = skip_chart_detection(
+            "Chart ROI confidence is below the minimum required for pixel inspection.",
+            {"width": check.width, "height": check.height},
+        )
+    else:
+        chart = detect_chart(
+            data,
+            roi=chart_region.get("region"),
+            require_roi=True,
+        )
     technical = analyze_candles(chart.get("candles", []))
     signal = make_signal(chart, technical)
     return {
