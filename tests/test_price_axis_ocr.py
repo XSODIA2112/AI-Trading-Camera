@@ -44,7 +44,7 @@ class PriceAxisOCRTests(unittest.TestCase):
             )
         self.assertTrue(result["available"], result["reason"])
         self.assertEqual(len(result["ticks"]), 3)
-        self.assertAlmostEqual(result["calibration"]["slope"], -0.02 / 90, places=6)
+        self.assertAlmostEqual(result["calibration"]["slope"], -0.002 / 30, places=8)
         self.assertFalse(result["ohlc_available"])
 
     def test_low_confidence_and_non_numeric_tokens_are_ignored(self):
