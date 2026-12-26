@@ -11,7 +11,7 @@
 </head>
 <body>
   <main class="app">
-    <header><p class="eyebrow">ANDROID · POCKET OPTION · OTC</p><h1>AI Trading Camera</h1><p class="muted">Analysis only — no automatic trades</p></header>
+    <header><p class="eyebrow">ANDROID · CHART CAMERA · ANALYSIS PROTOTYPE</p><h1>AI Trading Camera</h1><p class="muted">Analysis only — no automatic trades or broker connection</p></header>
     <section class="camera-panel">
       <video id="video" autoplay muted playsinline></video>
       <div id="cameraPlaceholder" class="placeholder">Camera is off</div>
@@ -24,10 +24,11 @@
     <section class="result" aria-live="polite">
       <div class="decision">WAIT</div>
       <p id="status">Start the camera to begin.</p>
-      <p id="details" class="muted">No entry or duration is provided by this prototype.</p>
+      <p id="details" class="muted">Entry: unavailable · Duration: unavailable · Confidence: unavailable</p>
+      <p id="indicators" class="muted">Indicators: unavailable until validated candles are available.</p>
       <p id="lastFrame" class="muted">No frame sent yet.</p>
     </section>
-    <p class="warning">Prototype only. Camera images are not live market data. Do not use this output as a trading recommendation.</p>
+    <p class="warning">Prototype only. Camera images are not live market data. Candle recognition and trading signals are not enabled. Do not use this output as a trading recommendation.</p>
     <canvas id="canvas" hidden></canvas>
   </main>
   <script src="/static/app.js"></script>
