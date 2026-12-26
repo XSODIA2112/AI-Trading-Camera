@@ -9,6 +9,11 @@ const details = document.querySelector("#details");
 const indicatorsText = document.querySelector("#indicators");
 const chartStatus = document.querySelector("#chartStatus");
 const lastFrame = document.querySelector("#lastFrame");
+const marketSymbol = document.querySelector("#marketSymbol");
+const marketInterval = document.querySelector("#marketInterval");
+const loadMarket = document.querySelector("#loadMarket");
+const marketStatus = document.querySelector("#marketStatus");
+const marketIndicators = document.querySelector("#marketIndicators");
 
 let stream = null;
 let timer = null;
@@ -18,6 +23,9 @@ function setStatus(message) { statusText.textContent = message; }
 
 async function openCamera() {
   try {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera access requires HTTPS or localhost. Open http://127.0.0.1:8000 on this phone.");
+    }
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -80,6 +88,36 @@ async function sendFrame() {
   }
 }
 
+async function loadForexMarket() {
+  loadMarket.disabled = true;
+  marketStatus.textContent = "Loading standard Forex candles...";
+  try {
+    const params = new URLSearchParams({
+      symbol: marketSymbol.value,
+      interval: marketInterval.value,
+      outputsize: "100"
+    });
+    const response = await fetch("/api/market/candles?" + params.toString());
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Market data request failed.");
+    if (result.market_type !== "FOREX_STANDARD" || result.otc !== false) {
+      throw new Error("Provider market type could not be verified. Data rejected.");
+    }
+    marketStatus.textContent = result.source + " · " + result.symbol + " · " +
+      result.interval + " · " + result.count + " candles · STANDARD FOREX (NOT OTC)";
+    const values = result.indicators || {};
+    const names = Object.keys(values);
+    marketIndicators.textContent = names.length
+      ? "Indicators: " + names.map(name => name.toUpperCase() + " " + values[name]).join(" · ")
+      : result.analysis_reason || "Not enough validated candles for indicators.";
+  } catch (error) {
+    marketStatus.textContent = "Market data unavailable: " + error.message;
+    marketIndicators.textContent = "No market indicators loaded.";
+  } finally {
+    loadMarket.disabled = false;
+  }
+}
+
 function startAnalysis() {
   if (timer) return;
   toggleAnalysis.textContent = "Stop analysis";
@@ -96,4 +134,5 @@ function stopAnalysis() {
 startCamera.addEventListener("click", openCamera);
 stopCamera.addEventListener("click", closeCamera);
 toggleAnalysis.addEventListener("click", () => timer ? stopAnalysis() : startAnalysis());
+loadMarket.addEventListener("click", loadForexMarket);
 window.addEventListener("beforeunload", closeCamera);
