@@ -60,7 +60,10 @@ async def analyze(frame: UploadFile = File(...)):
         "chart": {
             "detected": chart.get("detected", False),
             "count": chart.get("count", 0),
+            "visual_candles": chart.get("visual_candles", []),
+            "coordinate_system": chart.get("coordinate_system", "normalized_image_pixels"),
             "price_levels_available": chart.get("price_levels_available", False),
+            "ohlc_available": chart.get("ohlc_available", False),
             "reason": chart.get("reason", "Chart inspection unavailable."),
         },
         "reason": signal["reason"],
