@@ -1,5 +1,10 @@
-"""Small, dependency-light validation for uploaded camera frames."""
+"""Validation for uploaded camera frames, with optional full pixel decoding."""
 from dataclasses import dataclass
+from io import BytesIO
+
+
+MAX_IMAGE_PIXELS = 40_000_000
+
 
 @dataclass
 class ImageCheck:
@@ -9,21 +14,68 @@ class ImageCheck:
     height: int | None
     reason: str
 
-def inspect_image(data: bytes, max_bytes: int = 5_000_000) -> ImageCheck:
-    if not data:
-        return ImageCheck(False, None, None, None, "Empty image.")
-    if len(data) > max_bytes:
-        return ImageCheck(False, None, None, None, "Image exceeds the 5 MB limit.")
 
-    # Read dimensions from common browser camera formats without decoding pixels.
+def _image_format(data: bytes) -> str | None:
     if data.startswith(b"\xff\xd8\xff"):
-        return ImageCheck(True, "jpeg", None, None, "JPEG received; pixel decoding is not enabled yet.")
+        return "jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24:
-        width = int.from_bytes(data[16:20], "big")
-        height = int.from_bytes(data[20:24], "big")
-        if width <= 0 or height <= 0:
-            return ImageCheck(False, "png", None, None, "Invalid PNG dimensions.")
-        return ImageCheck(True, "png", width, height, "PNG received; chart recognition is not enabled yet.")
-    if data[:4] in (b"RIFF",) and data[8:12] == b"WEBP":
-        return ImageCheck(True, "webp", None, None, "WebP received; pixel decoding is not enabled yet.")
-    return ImageCheck(False, None, None, None, "Unsupported image. Send JPEG, PNG, or WebP.")
+        return "png"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def inspect_image(data: bytes, max_bytes: int = 5_000_000) -> ImageCheck:
+    if not isinstance(data, (bytes, bytearray)) or not data:
+        return ImageCheck(False, None, None, None, "Empty or invalid image data.")
+    if len(data) > max_bytes:
+        return ImageCheck(False, None, None, None, "Image exceeds the configured size limit.")
+
+    image_format = _image_format(data)
+    if image_format is None:
+        return ImageCheck(False, None, None, None, "Unsupported image. Send JPEG, PNG, or WebP.")
+
+    try:
+        from PIL import Image
+    except ImportError:
+        width = height = None
+        if image_format == "png":
+            width = int.from_bytes(data[16:20], "big")
+            height = int.from_bytes(data[20:24], "big")
+            if width <= 0 or height <= 0:
+                return ImageCheck(False, image_format, None, None, "Invalid PNG dimensions.")
+        return ImageCheck(
+            True,
+            image_format,
+            width,
+            height,
+            f"{image_format.upper()} signature accepted; install Pillow for full image decoding.",
+        )
+
+    try:
+        with Image.open(BytesIO(data)) as image:
+            actual_format = (image.format or "").lower()
+            width, height = image.size
+            if actual_format != image_format:
+                return ImageCheck(False, image_format, width, height, "Image signature and decoded format do not match.")
+            if width <= 0 or height <= 0:
+                return ImageCheck(False, image_format, None, None, "Invalid image dimensions.")
+            if width * height > MAX_IMAGE_PIXELS:
+                return ImageCheck(False, image_format, width, height, "Image dimensions exceed the pixel safety limit.")
+            image.load()
+    except Exception as exc:
+        return ImageCheck(
+            False,
+            image_format,
+            None,
+            None,
+            f"Image could not be fully decoded: {type(exc).__name__}.",
+        )
+
+    return ImageCheck(
+        True,
+        image_format,
+        width,
+        height,
+        f"{image_format.upper()} image decoded and validated.",
+    )
