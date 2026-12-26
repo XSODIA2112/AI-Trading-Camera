@@ -10,8 +10,10 @@ class ChartRegionTests(unittest.TestCase):
         region = result["region"]
         self.assertEqual(region["x"], 64)
         self.assertEqual(region["y"], 184)
-        self.assertEqual(region["x_right"], 1276)
-        self.assertEqual(region["y_bottom"], 867)
+        self.assertEqual(region["x"] + region["width"], 1276)
+        self.assertAlmostEqual(region["x_right"], 1276 / 1920, places=5)
+        self.assertEqual(region["y"] + region["height"], 867)
+        self.assertAlmostEqual(region["y_bottom"], 867 / 1080, places=5)
         self.assertEqual(result["method"], "pocket_option_full_browser_layout_heuristic")
         self.assertFalse(result["ohlc_available"])
         self.assertIn("right_trade_panel", result["excluded_ui"])
@@ -22,8 +24,10 @@ class ChartRegionTests(unittest.TestCase):
         region = result["region"]
         self.assertEqual(region["x"], 16)
         self.assertEqual(region["y"], 142)
-        self.assertEqual(region["x_right"], 1412)
-        self.assertEqual(region["y_bottom"], 922)
+        self.assertEqual(region["x"] + region["width"], 1412)
+        self.assertAlmostEqual(region["x_right"], 1412 / 1500, places=5)
+        self.assertEqual(region["y"] + region["height"], 922)
+        self.assertAlmostEqual(region["y_bottom"], 922 / 952, places=5)
         self.assertEqual(result["method"], "pocket_option_chart_focused_layout_heuristic")
         self.assertFalse(result["ohlc_available"])
 
