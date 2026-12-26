@@ -62,6 +62,11 @@ async function sendFrame() {
     document.querySelector(".decision").textContent = result.decision;
     setStatus(result.reason || "Frame received.");
     details.textContent = "Entry: unavailable · Duration: unavailable · Confidence: unavailable";
+    const values = result.indicators || {};
+    const names = Object.keys(values);
+    indicatorsText.textContent = names.length
+      ? "Indicators: " + names.map(name => name.toUpperCase() + " " + values[name]).join(" · ")
+      : "Indicators unavailable — no validated candles were extracted from this frame.";
     lastFrame.textContent = "Last frame: " + new Date().toLocaleTimeString();
   } catch (error) {
     setStatus("Analysis error: " + error.message);
