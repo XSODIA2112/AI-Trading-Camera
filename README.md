@@ -39,11 +39,11 @@ Only do this on a trusted network. The server is read-only and does not need API
 
 Choose a market and click **Backtest YES** or **Backtest NO**. Configure the sampling interval and assumptions in the backtest panel.
 
-The backtest downloads real historical sampled prices from:
+The backtest downloads real historical sampled prices from Polymarket Data API v2:
 
-`GET https://clob.polymarket.com/prices-history?market={token_id}&startTs={unix}&endTs={unix}&fidelity={minutes}`
+`GET https://data-api.polymarket.com/v2/prices-history?token_id={token_id}&start={unix}&end={unix}&bucket_seconds={seconds}&limit=10000`
 
-The implementation validates date ranges up to 366 days and fidelity from 1 to 1440 minutes.
+The v2 response is cursor-paginated. The implementation follows each cursor and splits ranges into 14-day windows (the explicit-window API limit), supporting up to 366 days. The UI asks for fidelity in minutes and converts it to `bucket_seconds` for the API.
 
 ### Baseline strategy definition
 
@@ -66,7 +66,8 @@ This is deliberately a separate historical-price baseline. The live dashboard's 
 ## Data sources
 
 - Gamma: `https://gamma-api.polymarket.com` — market discovery and metadata.
-- CLOB: `https://clob.polymarket.com` — public order-book snapshots and historical price series.
+- CLOB: `https://clob.polymarket.com` — public order-book snapshots.
+- Data API v2: `https://data-api.polymarket.com/v2/prices-history` — paginated historical outcome-token price series.
 - Market WebSocket: `wss://ws-subscriptions-clob.polymarket.com/ws/market` — public live market events.
 
 See the [Polymarket market-data documentation](https://docs.polymarket.com/market-data) for API details.
