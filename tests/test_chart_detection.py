@@ -127,6 +127,21 @@ class ChartDetectionTests(unittest.TestCase):
         self.assertGreater(first["wick_top"], 0.20)
         self.assertLess(first["wick_bottom"], 0.60)
 
+    def test_roi_coordinates_use_exif_oriented_dimensions(self):
+        source = Image.open(io.BytesIO(synthetic_chart()))
+        exif = Image.Exif()
+        exif[274] = 6
+        output = io.BytesIO()
+        source.save(output, format="JPEG", exif=exif, quality=100)
+        # Upright dimensions after orientation 6 are 180x320, too narrow
+        # for detection; the explicit ROI must fail closed rather than be
+        # interpreted in the raw encoded coordinate system.
+        result = detect_chart(output.getvalue(), roi={
+            "x": 0, "y": 0, "width": 320, "height": 180
+        }, require_roi=True)
+        self.assertFalse(result["detected"])
+        self.assertFalse(result["roi_applied"])
+
     def test_required_but_missing_roi_fails_closed(self):
         result = detect_chart(synthetic_chart(), require_roi=True)
         self.assertFalse(result["detected"])
