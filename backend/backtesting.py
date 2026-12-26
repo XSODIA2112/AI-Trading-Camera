@@ -59,7 +59,7 @@ def run_momentum_backtest(
         try:
             timestamp = int(point["t"])
             price = float(point["p"])
-            if timestamp >= 0 and math.isfinite(price) and 0 < price < 1:
+            if timestamp >= 0 and math.isfinite(price) and 0 <= price <= 1:
                 points.append({"t": timestamp, "p": price})
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
@@ -83,7 +83,11 @@ def run_momentum_backtest(
     equity_curve = [{"timestamp": points[0]["t"], "equity": 0.0}]
     i = lookback
     while i + 1 < len(points):
-        signal_return = points[i]["p"] / points[i - lookback]["p"] - 1
+        reference_price = points[i - lookback]["p"]
+        if reference_price <= 0:
+            i += 1
+            continue
+        signal_return = points[i]["p"] / reference_price - 1
         if signal_return < threshold:
             i += 1
             continue
@@ -95,6 +99,10 @@ def run_momentum_backtest(
 
         raw_entry = points[entry_index]["p"]
         raw_exit = points[exit_index]["p"]
+        # Prices at 0 or 1 can be settlement values, but are not valid new entries.
+        if raw_entry <= 0 or raw_entry >= 1:
+            i += 1
+            continue
         entry_price = min(raw_entry * (1 + slippage), 0.999999)
         exit_price = max(raw_exit * (1 - slippage), 0.000001)
         shares = stake / (entry_price * (1 + fee))
@@ -128,16 +136,13 @@ def run_momentum_backtest(
     gross_profit = sum(max(0.0, trade["pnl_usd"]) for trade in trades)
     gross_loss = abs(sum(min(0.0, trade["pnl_usd"]) for trade in trades))
     total_pnl = sum(trade["pnl_usd"] for trade in trades)
-    invested_total = sum(
-        trade["shares"] * trade["entry_price"] + trade["entry_fee_usd"]
-        for trade in trades
-    )
-    # Recompute invested dollars using the executed entry price incl. slippage.
+    # Invested dollars use the executed entry price including slippage.
     invested_total = sum(
         trade["shares"] * min(trade["entry_price"] * (1 + slippage), 0.999999)
         + trade["entry_fee_usd"]
         for trade in trades
     )
+    total_fees = sum(trade["entry_fee_usd"] + trade["exit_fee_usd"] for trade in trades)
     count = len(trades)
     return {
         "strategy": "positive_momentum_next_sample_entry_fixed_horizon_v1",
@@ -168,9 +173,11 @@ def run_momentum_backtest(
             "flats": count - wins - losses,
             "win_rate_pct": round(wins / count * 100, 2) if count else 0.0,
             "total_pnl_usd": round(total_pnl, 6),
+            "total_fees_usd": round(total_fees, 6),
             "roi_pct": round(total_pnl / invested_total * 100, 4) if invested_total else 0.0,
             "profit_factor": round(gross_profit / gross_loss, 4) if gross_loss else (None if gross_profit == 0 else "inf"),
             "max_drawdown_usd": round(max_drawdown, 6),
+            "drawdown_method": "realized closed-trade equity only",
             "average_trade_pnl_usd": round(total_pnl / count, 6) if count else 0.0,
         },
         "equity_curve": equity_curve,
