@@ -51,6 +51,12 @@ The FastAPI dependency set is optional; it is not needed for the recommended Ter
 3. Select **Start analysis** to send one frame each second.
 4. The current prototype reports `WAIT`; inspect the reason shown on screen.
 
+## Screenshot layout calibration
+
+The current Pocket Option ROI profiles are conservative estimates, not universal layout detection. The photographed 1280x720 sample is assigned confidence 0.30; the chart-focused 1500x952 profile is 0.45. Both are below the 0.50 pixel-inspection threshold, so the API reports the estimated region but deliberately skips candle-pixel inspection and returns WAIT. The supplied 1920x1080 desktop profile is 0.55 and may be inspected inside its estimated ROI only. These confidence values are engineering gates, not statistically validated probabilities.
+
+A single camera photograph does not establish reliable perspective correction. Other camera angles, zoom levels, browser scaling, display sizes, and resolutions remain unsupported until separately calibrated and tested. Do not interpret an accepted image upload as proof that its chart layout is supported.
+
 ## Important limitations
 
 A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The optional chart detector uses Pillow to identify colored candle-like regions and their normalized pixel geometry. It does not yet read the price axis, recover broker price levels, or produce calibrated OHLC from a screenshot. Camera-derived pixel coordinates are never passed to market indicators. Install the optional vision dependency with `python -m pip install -r requirements-vision.txt`. Without Pillow, camera upload and the HTTP API still work, but pixel inspection reports that the optional dependency is missing.
