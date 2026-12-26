@@ -8,6 +8,7 @@ from .market_data import MarketDataError
 
 from .camera import inspect_image
 from .chart_detection import detect_chart
+from .chart_region import detect_chart_region
 from .technical_analysis import analyze_candles
 from .signal_engine import make_signal
 from .security import MAX_IMAGE_BYTES
@@ -49,6 +50,17 @@ async def analyze(frame: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=check.reason)
 
     chart = detect_chart(data)
+    chart_region = (
+        detect_chart_region(check.width, check.height)
+        if isinstance(check.width, int) and isinstance(check.height, int)
+        else {
+            "detected": False,
+            "region": None,
+            "method": "image_dimensions_unavailable",
+            "confidence": 0.0,
+            "reason": "Image dimensions are unavailable; chart region was not guessed.",
+        }
+    )
     technical = analyze_candles(chart.get("candles", []))
     signal = make_signal(chart, technical)
     return {
@@ -64,6 +76,7 @@ async def analyze(frame: UploadFile = File(...)):
             "coordinate_system": chart.get("coordinate_system", "normalized_image_pixels"),
             "price_levels_available": chart.get("price_levels_available", False),
             "ohlc_available": chart.get("ohlc_available", False),
+            "region": chart_region,
             "reason": chart.get("reason", "Chart inspection unavailable."),
         },
         "reason": signal["reason"],
