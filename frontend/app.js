@@ -152,13 +152,13 @@ async function loadMarkets() {
     marketsEl.innerHTML = '<div class="empty error">' + escapeHtml(error.message) + "</div>";
   }
 }
-async function analyze(tokenId, question) {
+async function analyze(tokenId, question, outcome = "YES") {
   if (!tokenId) { detailEl.classList.remove("hidden"); detailEl.textContent = "No outcome token ID is available for this market."; return; }
   detailEl.classList.remove("hidden");
   detailEl.innerHTML = '<p class="muted">Analyzing order book…</p>';
   try {
-    const result = await api("/api/analyze?token_id=" + encodeURIComponent(tokenId));
-    detailEl.innerHTML = `<div class="detail-head"><div><p class="eyebrow">ORDER BOOK ANALYSIS</p><h2>${escapeHtml(question)}</h2></div><span class="decision ${result.decision.toLowerCase()}">${escapeHtml(result.decision)}</span></div>
+    const result = await api("/api/analyze?token_id=" + encodeURIComponent(tokenId) + "&outcome=" + encodeURIComponent(outcome));
+    detailEl.innerHTML = `<div class="detail-head"><div><p class="eyebrow">ORDER BOOK ANALYSIS · ${escapeHtml(outcome)} TOKEN</p><h2>${escapeHtml(question)}</h2></div><span class="decision ${result.decision.toLowerCase()}">${escapeHtml(result.decision)}</span></div>
       <p class="muted">${escapeHtml(result.reason)}</p>
       <div class="metrics">
         <div><small>Best bid</small><b>${fmt(result.best_bid)}</b></div>
@@ -179,7 +179,7 @@ marketsEl.addEventListener("click", event => {
   const button = event.target.closest("button[data-token]");
   if (!button) return;
   if (button.classList.contains("analyze")) analyze(button.dataset.token, button.dataset.question);
-  else analyze(button.dataset.token, button.closest(".market").querySelector("h3").textContent + " — " + (button.classList.contains("yes") ? "YES" : "NO"));
+  else { const outcome = button.classList.contains("yes") ? "YES" : "NO"; analyze(button.dataset.token, button.closest(".market").querySelector("h3").textContent + " — " + outcome, outcome); }
 });
 searchEl.addEventListener("input", renderMarkets);
 document.querySelector("#refresh").addEventListener("click", loadMarkets);
