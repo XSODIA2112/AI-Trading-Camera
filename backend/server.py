@@ -8,7 +8,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from backend.analyzer import analyze_orderbook
-from backend.polymarket import get_book, list_markets
+from backend.backtesting import BacktestError, run_momentum_backtest
+from backend.polymarket import get_book, get_price_history, list_markets
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "frontend"
@@ -48,6 +49,24 @@ class Handler(BaseHTTPRequestHandler):
                 if outcome not in {"YES", "NO"}:
                     raise ValueError("outcome must be YES or NO")
                 return self._send(200, analyze_orderbook(get_book(token_id), outcome=outcome))
+            if parsed.path == "/api/backtest":
+                token_id = params.get("token_id", [""])[0]
+                start_ts = int(params.get("start_ts", ["0"])[0])
+                end_ts = int(params.get("end_ts", ["0"])[0])
+                fidelity = int(params.get("fidelity", ["60"])[0])
+                history = get_price_history(token_id, start_ts, end_ts, fidelity)
+                result = run_momentum_backtest(
+                    history,
+                    lookback=params.get("lookback", ["3"])[0],
+                    threshold_pct=params.get("threshold_pct", ["2"])[0],
+                    hold_bars=params.get("hold_bars", ["3"])[0],
+                    stake_usd=params.get("stake_usd", ["10"])[0],
+                    fee_bps=params.get("fee_bps", ["0"])[0],
+                    slippage_bps=params.get("slippage_bps", ["10"])[0],
+                )
+                result["market"] = {"token_id": token_id, "outcome": params.get("outcome", [""])[0]}
+                result["data"]["fidelity_minutes"] = fidelity
+                return self._send(200, result)
             if parsed.path in ("/", "/index.html"):
                 return self._static("index.html", "text/html; charset=utf-8")
             if parsed.path == "/app.js":
@@ -55,7 +74,7 @@ class Handler(BaseHTTPRequestHandler):
             if parsed.path == "/styles.css":
                 return self._static("styles.css", "text/css; charset=utf-8")
             return self._send(404, {"error": "Not found"})
-        except ValueError as exc:
+        except (ValueError, BacktestError) as exc:
             return self._send(400, {"error": str(exc)})
         except Exception as exc:
             return self._send(502, {"error": str(exc)})
