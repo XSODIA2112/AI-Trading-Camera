@@ -1,4 +1,4 @@
-"""Conservative chart viewport estimates for two supplied Pocket Option layouts.
+"""Conservative chart viewport estimates for supplied Pocket Option layouts.
 
 These dimension-calibrated profiles are not general computer vision. Unknown
 layouts return unavailable instead of guessing; screenshot-derived OHLC remains
@@ -44,17 +44,27 @@ def _result(width: int, height: int, left: int, top: int, right: int,
 
 
 def detect_chart_region(image_width: int, image_height: int) -> dict:
-    """Estimate ROI only for the two supplied desktop screenshot geometries."""
+    """Estimate ROI only for supplied Pocket Option screenshot geometries."""
     if (not isinstance(image_width, int) or isinstance(image_width, bool)
             or not isinstance(image_height, int) or isinstance(image_height, bool)):
         raise ValueError("Image dimensions must be integers.")
     if image_width < 800 or image_height < 600:
         return _unavailable("Screenshot is below the minimum supported dimensions.")
 
-    aspect = image_width / image_height
+    # One photographed Pocket Option sample at exactly 1280x720. The camera
+    # perspective is mild but nonzero; this rectangular ROI is deliberately
+    # conservative and is not generalized to other resolutions or viewpoints.
+    if image_width == 1280 and image_height == 720:
+        return _result(
+            image_width, image_height, 200, 125, 1135, 625,
+            "pocket_option_photographed_1280x720_sample", 0.30,
+            "Low-confidence rectangular ROI calibrated from one photographed Pocket Option sample; perspective correction is not performed.",
+            ["left_navigation", "top_toolbar", "right_trade_panel", "bottom_time_axis"],
+        )
 
     # Original full-browser screenshot: 1920x1080. Browser chrome and taskbar
     # are present; this profile is deliberately limited to similar aspect ratios.
+    aspect = image_width / image_height
     if 1.68 <= aspect <= 1.90 and image_width >= 1600:
         left = round(image_width * 0.0333)
         top = round(image_height * 0.1704)
@@ -83,5 +93,5 @@ def detect_chart_region(image_width: int, image_height: int) -> dict:
         )
 
     return _unavailable(
-        "Screenshot geometry does not match either calibrated Pocket Option layout; ROI was not guessed."
+        "Screenshot geometry does not match a supplied Pocket Option layout; ROI was not guessed."
     )
