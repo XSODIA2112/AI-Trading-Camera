@@ -57,21 +57,24 @@ def recognize_price_axis(image_bytes: bytes, roi: dict,
     if not isinstance(roi, dict):
         return _unavailable("A caller-supplied price-axis ROI is required.")
     try:
-        x, y = int(roi["x"]), int(roi["y"])
-        width, height = int(roi["width"]), int(roi["height"])
-    except (KeyError, TypeError, ValueError):
-        return _unavailable("Price-axis ROI is malformed.")
+        raw = [roi[key] for key in ("x", "y", "width", "height")]
+        if any(isinstance(value, bool) for value in raw):
+            raise ValueError("Boolean ROI coordinate")
+        numeric = [float(value) for value in raw]
+        if not all(math.isfinite(value) and value.is_integer() for value in numeric):
+            raise ValueError("ROI coordinates must be finite integers")
+        x, y, width, height = (int(value) for value in numeric)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return _unavailable("Price-axis ROI must contain finite integer coordinates.")
     if x < 0 or y < 0 or width < 20 or height < 40:
         return _unavailable("Price-axis ROI is too small or outside the image.")
 
+    # Validate image bounds before checking the optional OCR engine. This keeps
+    # geometry validation deterministic even on systems without Tesseract.
     try:
-        import pytesseract
         from PIL import Image, ImageOps, ImageEnhance, ImageFilter
     except ImportError:
-        return _unavailable(
-            "Optional OCR dependencies are missing; install requirements-ocr.txt "
-            "and the Tesseract system executable."
-        )
+        return _unavailable("Pillow is required to inspect the price-axis image.")
 
     try:
         with Image.open(BytesIO(image_bytes)) as source:
@@ -84,6 +87,18 @@ def recognize_price_axis(image_bytes: bytes, roi: dict,
             crop = crop.resize((crop.width * 3, crop.height * 3))
             crop = ImageEnhance.Contrast(crop).enhance(1.8)
             crop = crop.filter(ImageFilter.SHARPEN)
+    except Exception as exc:
+        return _unavailable("Image could not be opened: " + type(exc).__name__ + ".")
+
+    try:
+        import pytesseract
+    except ImportError:
+        return _unavailable(
+            "Optional OCR dependency is missing; install requirements-ocr.txt "
+            "and the Tesseract system executable."
+        )
+
+    try:
         data = pytesseract.image_to_data(
             crop,
             config="--psm 6 -c tessedit_char_whitelist=0123456789.,+-",
