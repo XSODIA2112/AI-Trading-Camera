@@ -80,6 +80,7 @@ def run_momentum_backtest(
     equity = 0.0
     peak = 0.0
     max_drawdown = 0.0
+    invested_total = 0.0
     equity_curve = [{"timestamp": points[0]["t"], "equity": 0.0}]
     i = lookback
     while i + 1 < len(points):
@@ -104,12 +105,14 @@ def run_momentum_backtest(
             i += 1
             continue
         entry_price = min(raw_entry * (1 + slippage), 0.999999)
-        exit_price = max(raw_exit * (1 - slippage), 0.000001)
+        # A resolved losing outcome is worth exactly zero; do not invent a price floor.
+        exit_price = max(raw_exit * (1 - slippage), 0.0)
         shares = stake / (entry_price * (1 + fee))
         entry_fee = shares * entry_price * fee
         exit_fee = shares * exit_price * fee
         pnl = shares * (exit_price - entry_price) - entry_fee - exit_fee
         invested = shares * entry_price + entry_fee
+        invested_total += invested
         trade_return = pnl / invested if invested else 0.0
         equity += pnl
         peak = max(peak, equity)
@@ -136,12 +139,6 @@ def run_momentum_backtest(
     gross_profit = sum(max(0.0, trade["pnl_usd"]) for trade in trades)
     gross_loss = abs(sum(min(0.0, trade["pnl_usd"]) for trade in trades))
     total_pnl = sum(trade["pnl_usd"] for trade in trades)
-    # Invested dollars use the executed entry price including slippage.
-    invested_total = sum(
-        trade["shares"] * min(trade["entry_price"] * (1 + slippage), 0.999999)
-        + trade["entry_fee_usd"]
-        for trade in trades
-    )
     total_fees = sum(trade["entry_fee_usd"] + trade["exit_fee_usd"] for trade in trades)
 
     # Same-stake buy-and-hold benchmark, using the first tradable sample and
@@ -154,7 +151,7 @@ def run_momentum_backtest(
             continue
         raw_exit = points[-1]["p"]
         entry_exec = min(raw_entry * (1 + slippage), 0.999999)
-        exit_exec = max(raw_exit * (1 - slippage), 0.000001)
+        exit_exec = max(raw_exit * (1 - slippage), 0.0)
         benchmark_shares = stake / (entry_exec * (1 + fee))
         benchmark_entry_fee = benchmark_shares * entry_exec * fee
         benchmark_exit_fee = benchmark_shares * exit_exec * fee
