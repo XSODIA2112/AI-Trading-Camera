@@ -218,6 +218,10 @@ async function runBacktest(tokenId, outcome, question) {
       '<div><small>Max drawdown</small><b>' + money(m.max_drawdown_usd) + '</b></div>' +
       '<div><small>Avg. trade P/L</small><b>' + money(m.average_trade_pnl_usd) + '</b></div>' +
       '<div><small>Total fees</small><b>' + money(m.total_fees_usd) + '</b></div></div>' +
+      '<div class="metrics benchmark-metrics">' +
+      '<div><small>No-trade baseline P/L</small><b>' + money(result.benchmarks.no_trade_pnl_usd) + '</b></div>' +
+      '<div><small>Buy-and-hold P/L</small><b>' + money(result.benchmarks.buy_and_hold_pnl_usd) + '</b></div>' +
+      '<div><small>Buy-and-hold ROI</small><b>' + Number(result.benchmarks.buy_and_hold_roi_pct).toFixed(2) + '%</b></div></div>' +
       '<p class="fine">Drawdown is measured on realized closed-trade equity; open-position mark-to-market drawdown is not modeled.</p>' +
       '<p class="fine">Period: ' + escapeHtml(result.data.start_utc) + ' to ' +
       escapeHtml(result.data.end_utc) + '. Entry is next sample after signal; exit is ' +
