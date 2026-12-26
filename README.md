@@ -85,7 +85,7 @@ See the [Polymarket market-data documentation](https://docs.polymarket.com/marke
 ## Tests
 
 ```bash
-python -m compileall -q backend tests
+python -m compileall -q backend tests scripts
 python -m unittest discover -s tests -v
 ```
 
