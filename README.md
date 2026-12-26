@@ -22,17 +22,12 @@ pkg update -y
 pkg install python git -y
 git clone https://github.com/XSODIA2112/AI-Trading-Camera.git
 cd AI-Trading-Camera
-python -m backend.stdlib_server
-```
-
-Open http://127.0.0.1:8000 in the same phone. Grant camera permission and keep Termux running. Stop the server with Ctrl+C.
-
-For standard Forex market data, create your own Twelve Data API key and set it in the Termux shell before starting the server:
-
-```bash
+# Optional: enable standard Forex data using your own Twelve Data API key.
 export TWELVE_DATA_API_KEY="YOUR_API_KEY"
 python -m backend.stdlib_server
 ```
+
+If you do not have a Twelve Data API key, omit the `export` line; camera upload will still work. Open http://127.0.0.1:8000 in the same phone. Grant camera permission and keep Termux running. Stop the server with Ctrl+C.
 
 Do not paste your API key into GitHub source files, screenshots, or this chat. Without the key, camera upload remains available but the Forex data endpoint returns a clear configuration error.
 
