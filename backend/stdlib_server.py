@@ -40,6 +40,7 @@ def _analyze_image(image_data: bytes, image_type: str) -> dict:
         "entry": signal["entry"],
         "duration": signal["duration"],
         "confidence": signal["confidence"],
+        "indicators": technical.get("indicators", {}),
         "reason": signal["reason"],
         "image": {
             "format": check.image_format,
