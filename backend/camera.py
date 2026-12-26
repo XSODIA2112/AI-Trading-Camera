@@ -36,7 +36,7 @@ def inspect_image(data: bytes, max_bytes: int = 5_000_000) -> ImageCheck:
         return ImageCheck(False, None, None, None, "Unsupported image. Send JPEG, PNG, or WebP.")
 
     try:
-        from PIL import Image
+        from PIL import Image, ImageOps
     except ImportError:
         width = height = None
         if image_format == "png":
@@ -45,37 +45,29 @@ def inspect_image(data: bytes, max_bytes: int = 5_000_000) -> ImageCheck:
             if width <= 0 or height <= 0:
                 return ImageCheck(False, image_format, None, None, "Invalid PNG dimensions.")
         return ImageCheck(
-            True,
-            image_format,
-            width,
-            height,
+            True, image_format, width, height,
             f"{image_format.upper()} signature accepted; install Pillow for full image decoding.",
         )
 
     try:
         with Image.open(BytesIO(data)) as image:
             actual_format = (image.format or "").lower()
-            width, height = image.size
             if actual_format != image_format:
-                return ImageCheck(False, image_format, width, height, "Image signature and decoded format do not match.")
+                return ImageCheck(False, image_format, *image.size,
+                                  "Image signature and decoded format do not match.")
+            # Apply EXIF orientation before reporting dimensions so ROI selection
+            # and pixel inspection use the same upright coordinate system.
+            oriented = ImageOps.exif_transpose(image)
+            width, height = oriented.size
             if width <= 0 or height <= 0:
                 return ImageCheck(False, image_format, None, None, "Invalid image dimensions.")
             if width * height > MAX_IMAGE_PIXELS:
-                return ImageCheck(False, image_format, width, height, "Image dimensions exceed the pixel safety limit.")
-            image.load()
+                return ImageCheck(False, image_format, width, height,
+                                  "Image dimensions exceed the pixel safety limit.")
+            oriented.load()
     except Exception as exc:
-        return ImageCheck(
-            False,
-            image_format,
-            None,
-            None,
-            f"Image could not be fully decoded: {type(exc).__name__}.",
-        )
+        return ImageCheck(False, image_format, None, None,
+                          f"Image could not be fully decoded: {type(exc).__name__}.")
 
-    return ImageCheck(
-        True,
-        image_format,
-        width,
-        height,
-        f"{image_format.upper()} image decoded and validated.",
-    )
+    return ImageCheck(True, image_format, width, height,
+                      f"{image_format.upper()} image decoded and orientation-normalized.")
