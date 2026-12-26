@@ -61,11 +61,16 @@ class NormalizeMarketTests(unittest.TestCase):
     @patch("backend.polymarket._get_json")
     def test_price_history_uses_data_api_v2_and_normalizes_points(self, get_json):
         get_json.return_value = {
-            "data": [{"timestamp": 100, "price": 0.42}],
+            "data": [
+                {"timestamp": 99, "price": 0.41},
+                {"timestamp": 100, "price": 0.42},
+                {"timestamp": 199, "price": 0.43},
+                {"timestamp": 200, "price": 0.44},
+            ],
             "pagination": {"next_cursor": None},
         }
         history = get_price_history("token-yes", 100, 200, fidelity=5)
-        self.assertEqual(history, [{"t": 100, "p": 0.42}])
+        self.assertEqual(history, [{"t": 100, "p": 0.42}, {"t": 199, "p": 0.43}])
         args = get_json.call_args
         self.assertEqual(args.args[0], "https://data-api.polymarket.com")
         self.assertEqual(args.args[1], "/v2/prices-history")
