@@ -90,6 +90,16 @@ class VideoTemporalTests(unittest.TestCase):
         self.assertFalse(result["signal_available"])
         self.assertTrue(fake.released)
 
+    def test_invalid_timing_options_fail_closed(self):
+        self.assertFalse(inspect_video_temporal_changes(
+            b"video", {"x": 0, "y": 0, "width": 40, "height": 40},
+            candle_interval_seconds=True,
+        )["available"])
+        self.assertFalse(inspect_video_temporal_changes(
+            b"video", {"x": 0, "y": 0, "width": 40, "height": 40},
+            rotation=[],
+        )["available"])
+
     def test_rotated_roi_is_checked_against_oriented_dimensions(self):
         frames = [np.zeros((80, 120, 3), dtype=np.uint8) for _ in range(20)]
         fake = FakeCapture(frames, 4.0)
