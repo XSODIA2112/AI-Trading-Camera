@@ -62,6 +62,17 @@ class ChartDetectionTests(unittest.TestCase):
         self.assertLess(candle["x_left"], candle["x_right"])
         self.assertIn(candle["direction_color"], {"bullish", "bearish"})
 
+    def test_exif_rotation_is_applied_before_pixel_detection(self):
+        image = Image.open(io.BytesIO(synthetic_chart()))
+        exif = Image.Exif()
+        exif[274] = 3  # 180-degree rotation preserves candle geometry.
+        output = io.BytesIO()
+        image.save(output, format="JPEG", exif=exif, quality=100)
+        result = detect_chart(output.getvalue())
+        self.assertTrue(result["detected"])
+        self.assertGreaterEqual(result["count"], 5)
+        self.assertEqual(result["coordinate_system"], "normalized_exif_oriented_image")
+
     def test_wide_buy_sell_style_controls_are_not_counted_as_candles(self):
         image = Image.new("RGB", (320, 180), (20, 24, 32))
         draw = ImageDraw.Draw(image)
