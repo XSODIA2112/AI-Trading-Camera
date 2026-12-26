@@ -14,12 +14,26 @@ class AnalyzerTests(unittest.TestCase):
         }
         self.assertEqual(analyze_orderbook(book)["decision"], "WAIT")
 
-    def test_bid_heavy_book_is_yes_bias(self):
+    def test_bid_heavy_yes_token_maps_to_yes_bias(self):
         book = {
             "bids": [{"price": "0.48", "size": "500"}],
             "asks": [{"price": "0.50", "size": "100"}],
         }
-        self.assertEqual(analyze_orderbook(book)["decision"], "YES_BIAS")
+        self.assertEqual(analyze_orderbook(book, "YES")["decision"], "YES_BIAS")
+
+    def test_bid_heavy_no_token_maps_to_no_bias(self):
+        book = {
+            "bids": [{"price": "0.48", "size": "500"}],
+            "asks": [{"price": "0.50", "size": "100"}],
+        }
+        self.assertEqual(analyze_orderbook(book, "NO")["decision"], "NO_BIAS")
+
+    def test_ask_heavy_no_token_maps_to_yes_bias(self):
+        book = {
+            "bids": [{"price": "0.48", "size": "100"}],
+            "asks": [{"price": "0.50", "size": "500"}],
+        }
+        self.assertEqual(analyze_orderbook(book, "NO")["decision"], "YES_BIAS")
 
     def test_wide_spread_waits_even_with_imbalance(self):
         book = {
@@ -34,6 +48,10 @@ class AnalyzerTests(unittest.TestCase):
             "asks": [{"price": "0.50", "size": "100"}],
         }
         self.assertEqual(analyze_orderbook(book)["decision"], "WAIT")
+
+    def test_invalid_outcome_is_rejected(self):
+        with self.assertRaises(ValueError):
+            analyze_orderbook({}, "MAYBE")
 
 
 if __name__ == "__main__":
