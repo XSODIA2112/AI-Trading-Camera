@@ -84,6 +84,13 @@ class PriceAxisOCRTests(unittest.TestCase):
             min_confidence=101,
         )["available"])
 
+    def test_rejects_fractional_roi_coordinates(self):
+        result = recognize_price_axis(
+            png_bytes(), {"x": 300.5, "y": 20, "width": 80, "height": 220}
+        )
+        self.assertFalse(result["available"])
+        self.assertIn("integer", result["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()
