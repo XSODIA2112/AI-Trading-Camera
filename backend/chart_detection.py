@@ -34,6 +34,11 @@ def _empty(reason: str, image_size: dict | None = None,
     return result
 
 
+def skip_chart_detection(reason: str, image_size: dict | None = None) -> dict:
+    """Return a fail-closed result without inspecting image pixels."""
+    return _empty(reason, image_size)
+
+
 def detect_chart(image_bytes: bytes, roi: dict | None = None,
                  require_roi: bool = False) -> dict:
     """Find candle-like regions, optionally restricting analysis to an ROI.
