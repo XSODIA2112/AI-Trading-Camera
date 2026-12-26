@@ -11,7 +11,10 @@ import json
 import mimetypes
 import os
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from .market_provider import MarketProviderError, fetch_forex_candles
+from .market_data import MarketDataError
 
 from .camera import inspect_image
 from .chart_detection import detect_chart
@@ -114,6 +117,21 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
         request_path = unquote(urlsplit(self.path).path)
         if request_path == "/":
             self._serve_file(FRONTEND / "index.html")
+            return
+        if request_path == "/api/market/candles":
+            query = parse_qs(urlsplit(self.path).query)
+            symbol = query.get("symbol", ["EUR/USD"])[0]
+            interval = query.get("interval", ["1min"])[0]
+            try:
+                outputsize = int(query.get("outputsize", ["100"])[0])
+                result = fetch_forex_candles(symbol, interval, outputsize)
+            except (ValueError, MarketDataError) as exc:
+                self._send_json(400, {"detail": str(exc)})
+                return
+            except MarketProviderError as exc:
+                self._send_json(503, {"detail": str(exc)})
+                return
+            self._send_json(200, result)
             return
         if request_path == "/api/health":
             self._send_json(200, {
