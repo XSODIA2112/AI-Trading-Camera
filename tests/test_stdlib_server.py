@@ -163,6 +163,39 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(result["decision"], "WAIT")
         self.assertFalse(result["chart"]["ohlc_available"])
 
+
+    def test_opencv_content_roi_is_preferred_when_confident(self):
+        detected_roi = {
+            "detected": True,
+            "region": {
+                "x": 90, "y": 100, "width": 700, "height": 400,
+                "x_left": 0.1, "y_top": 0.16667,
+                "x_right": 0.87778, "y_bottom": 0.83333,
+            },
+            "method": "opencv_hough_grid_and_boundary_detection",
+            "confidence": 0.80,
+            "reason": "Synthetic grid and boundaries.",
+            "ohlc_available": False,
+        }
+        with patch("backend.stdlib_server.detect_chart_region_from_image",
+                   return_value=detected_roi), patch(
+                       "backend.stdlib_server.detect_chart"
+                   ) as mocked_detector:
+            mocked_detector.return_value = {
+                "detected": False, "visual_candles": [], "count": 0,
+                "coordinate_system": "normalized_exif_oriented_image",
+                "price_levels_available": False, "ohlc_available": False,
+                "roi_applied": True, "reason": "No candle candidates.",
+            }
+            result = _analyze_image(make_jpeg(900, 600), "image/jpeg")
+
+        self.assertEqual(mocked_detector.call_args.kwargs["roi"], detected_roi["region"])
+        self.assertTrue(mocked_detector.call_args.kwargs["require_roi"])
+        self.assertEqual(result["chart"]["region"]["method"],
+                         "opencv_hough_grid_and_boundary_detection")
+        self.assertEqual(result["decision"], "WAIT")
+        self.assertFalse(result["chart"]["ohlc_available"])
+
     def test_low_confidence_photographed_layout_skips_pixel_inspection(self):
         with patch("backend.stdlib_server.detect_chart") as mocked_detector:
             result = _analyze_image(make_jpeg(1280, 720), "image/jpeg")
