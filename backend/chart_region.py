@@ -67,16 +67,15 @@ def detect_chart_region(image_width: int, image_height: int) -> dict:
 
     # Original full-browser screenshot: 1920x1080. Browser chrome and taskbar
     # are present; this profile is deliberately limited to similar aspect ratios.
-    aspect = image_width / image_height
-    if 1.68 <= aspect <= 1.90 and image_width >= 1600:
+    if image_width == 1920 and image_height == 1080:
         left = round(image_width * 0.0333)
         top = round(image_height * 0.1704)
         right = round(image_width * 0.6646)
         bottom = round(image_height * 0.8028)
         return _result(
             image_width, image_height, left, top, right, bottom,
-            "pocket_option_full_browser_layout_heuristic", 0.55,
-            "Estimated chart panel for the supplied full-browser desktop layout; validate on more resolutions.",
+            "pocket_option_full_browser_layout_1920x1080_sample", 0.55,
+            "Estimated chart panel for the supplied 1920x1080 full-browser sample only; other resolutions are unsupported.",
             ["browser_chrome", "left_navigation", "right_trade_panel", "desktop_taskbar"],
         )
 
