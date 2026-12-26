@@ -1,0 +1,111 @@
+import json
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from unittest.mock import patch
+
+from backend.stdlib_server import create_server
+
+
+def multipart_body(image: bytes, image_type: str = "image/jpeg", field: str = "frame"):
+    boundary = "camera-test-boundary"
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="{field}"; filename="camera.jpg"\r\n'
+        f"Content-Type: {image_type}\r\n\r\n"
+    ).encode("ascii") + image + f"\r\n--{boundary}--\r\n".encode("ascii")
+    return boundary, body
+
+
+class StandardLibraryServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = create_server("127.0.0.1", 0)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        host, port = cls.server.server_address
+        cls.base_url = f"http://{host}:{port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def request(self, path, method="GET", body=None, content_type=None):
+        headers = {}
+        if content_type:
+            headers["Content-Type"] = content_type
+        request = Request(
+            self.base_url + path,
+            data=body,
+            headers=headers,
+            method=method,
+        )
+        try:
+            response = urlopen(request, timeout=3)
+        except HTTPError as error:
+            response = error
+        with response:
+            payload = response.read()
+            parsed = json.loads(payload) if response.headers.get_content_type() == "application/json" else payload
+            return response.status, parsed, response.headers
+
+    def post_image(self, image, image_type="image/jpeg", field="frame"):
+        boundary, body = multipart_body(image, image_type, field)
+        return self.request(
+            "/api/analyze",
+            method="POST",
+            body=body,
+            content_type=f"multipart/form-data; boundary={boundary}",
+        )
+
+    def test_home_page_is_served(self):
+        status, body, headers = self.request("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"AI Trading Camera", body)
+        self.assertEqual(headers.get_content_type(), "text/html")
+
+    def test_static_javascript_is_served(self):
+        status, body, headers = self.request("/static/app.js")
+        self.assertEqual(status, 200)
+        self.assertIn(b"sendFrame", body)
+        self.assertEqual(headers.get_content_type(), "text/javascript")
+
+    def test_health_endpoint_reports_wait(self):
+        status, body, _ = self.request("/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "ok")
+        self.assertEqual(body["decision"], "WAIT")
+
+    def test_valid_jpeg_upload_returns_wait(self):
+        status, body, _ = self.post_image(b"\xff\xd8\xff" + b"camera-frame")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["decision"], "WAIT")
+        self.assertEqual(body["image"]["format"], "jpeg")
+
+    def test_unsupported_image_mime_type_is_rejected(self):
+        status, body, _ = self.post_image(b"GIF89a", "image/gif")
+        self.assertEqual(status, 415)
+        self.assertIn("JPEG, PNG, or WebP", body["detail"])
+
+    def test_invalid_image_signature_is_rejected(self):
+        status, body, _ = self.post_image(b"not-an-image")
+        self.assertEqual(status, 400)
+        self.assertIn("Unsupported image", body["detail"])
+
+    def test_missing_frame_field_is_rejected(self):
+        status, body, _ = self.post_image(b"\xff\xd8\xff", field="other")
+        self.assertEqual(status, 400)
+        self.assertIn("frame", body["detail"])
+
+    def test_oversized_image_is_rejected(self):
+        with patch("backend.stdlib_server.MAX_IMAGE_BYTES", 32):
+            status, body, _ = self.post_image(b"\xff\xd8\xff" + b"x" * 30)
+        self.assertEqual(status, 413)
+        self.assertIn("size limit", body["detail"])
+
+
+if __name__ == "__main__":
+    unittest.main()
