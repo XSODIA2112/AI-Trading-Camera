@@ -126,7 +126,7 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(body["image"]["height"], 48)
         self.assertFalse(body["chart"]["ohlc_available"])
         self.assertEqual(body["chart"]["visual_candles"], [])
-        self.assertEqual(body["chart"]["coordinate_system"], "normalized_original_image")
+        self.assertEqual(body["chart"]["coordinate_system"], "normalized_exif_oriented_image")
         self.assertFalse(body["chart"]["region"]["detected"])
         self.assertFalse(body["chart"]["roi_applied"])
 
