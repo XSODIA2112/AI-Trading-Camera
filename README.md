@@ -8,7 +8,10 @@ Android-friendly camera interface for inspecting a Pocket Option chart. This is 
 - Capture one frame per second while analysis is enabled.
 - Send frames to the local HTTP server.
 - Validate upload framing, image type, and configured size.
-- Return `WAIT` until chart/candle recognition is implemented and validated. No fabricated OHLC, entry price, confidence, or CALL/PUT signal.
+- Optional Pillow-based detection of colored candle-like pixel regions in screenshots. This reports image geometry only; it does not claim calibrated OHLC prices.
+- Standard spot-FX candle retrieval through Twelve Data when an API key is configured. Results are explicitly labelled `FOREX_STANDARD`, never OTC.
+- SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 on validated provider OHLC data.
+- Return `WAIT` for camera screenshots until price-axis calibration and reliable OHLC extraction are implemented. No fabricated entry price, confidence, or CALL/PUT signal.
 
 ## Run in Termux (recommended)
 
@@ -46,20 +49,27 @@ The FastAPI dependency set is optional; it is not needed for the recommended Ter
 
 ## Important limitations
 
-A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The camera pipeline does not yet extract candle OHLC from images. The technical-analysis module can calculate SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 when it receives at least 35 validated OHLC candles from a trusted source; these calculations are not currently populated by camera images. The standard-library server validates image signatures but does not decode image pixels. The signal engine remains fail-safe and returns WAIT. Do not use its output as trading advice.
+A camera image is not a market data feed. Perspective, glare, chart scaling, overlays, and OTC price behavior can make candle extraction unreliable. The optional chart detector uses Pillow to identify colored candle-like regions and their normalized pixel geometry. It does not yet read the price axis, recover broker price levels, or produce calibrated OHLC from a screenshot. Camera-derived pixel coordinates are never passed to market indicators. Install the optional vision dependency with `python -m pip install -r requirements-vision.txt`. Without Pillow, camera upload and the HTTP API still work, but pixel inspection reports that the optional dependency is missing.
+
+The Twelve Data adapter retrieves standard spot-FX OHLC candles when `TWELVE_DATA_API_KEY` is configured in the server environment. Example: `GET /api/market/candles?symbol=EUR%2FUSD&interval=1min&outputsize=100`. Twelve Data requires an API key; plan entitlements, symbol coverage, quotas, and real-time/delayed status are controlled by the provider. The app labels this feed `FOREX_STANDARD`. It is not Pocket Option OTC data, and the project does not currently have a verified OTC provider.
+
+The technical-analysis module calculates SMA20, EMA12/26, RSI14, MACD(12,26,9), and ATR14 from at least 35 validated provider candles. The signal engine remains fail-safe and returns WAIT. Do not use its output as trading advice.
 
 No Forex feed is treated as Pocket Option OTC data. No broker login, account credentials, or automatic trading are used.
 
 ## Project layout
 
-- `backend/`: HTTP API, image checks, chart/technical-analysis placeholders, conservative signal engine, and dependency-free Termux server.
+- `backend/`: HTTP API, image validation, optional visual chart detector, standard-FX provider adapter, technical indicators, conservative signal engine, and dependency-free Termux server.
 - `frontend/`: responsive camera interface.
 - `tests/`: unit and HTTP API tests.
 
 ## Tests
 
-Run the standard-library test suite without installing dependencies:
+Run the full CI test suite (including chart-pixel tests) after installing the optional vision dependency:
 
 ```bash
+python -m pip install -r requirements-vision.txt
 python -m unittest discover -s tests -v
 ```
+
+The dependency-free HTTP server can still be run without Pillow; chart-pixel tests require Pillow.
