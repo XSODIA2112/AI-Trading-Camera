@@ -113,6 +113,9 @@ class StandardLibraryServerTests(unittest.TestCase):
         self.assertEqual(body["image"]["format"], "jpeg")
         self.assertEqual(body["image"]["width"], 64)
         self.assertEqual(body["image"]["height"], 48)
+        self.assertFalse(body["chart"]["ohlc_available"])
+        self.assertEqual(body["chart"]["visual_candles"], [])
+        self.assertEqual(body["chart"]["coordinate_system"], "normalized_image_pixels")
 
     def test_corrupt_jpeg_signature_is_rejected(self):
         status, body, _ = self.post_image(b"\xff\xd8\xff" + b"not-a-real-jpeg")
