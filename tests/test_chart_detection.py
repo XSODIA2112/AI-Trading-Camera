@@ -50,7 +50,7 @@ class ChartDetectionTests(unittest.TestCase):
         self.assertGreaterEqual(result["count"], 5)
         self.assertFalse(result["price_levels_available"])
         self.assertFalse(result["ohlc_available"])
-        self.assertEqual(result["coordinate_system"], "normalized_original_image")
+        self.assertEqual(result["coordinate_system"], "normalized_exif_oriented_image")
         self.assertEqual(len(result["visual_candles"]), result["count"])
 
     def test_reports_body_and_wick_geometry_separately(self):
