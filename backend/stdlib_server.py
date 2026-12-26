@@ -163,11 +163,12 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
             if len(image_data) > MAX_IMAGE_BYTES:
                 self._send_json(413, {"detail": "Image exceeds the configured size limit."})
                 return
+            if image_type not in ALLOWED_IMAGE_TYPES:
+                self._send_json(415, {"detail": "Upload a JPEG, PNG, or WebP camera frame."})
+                return
             result = _analyze_image(image_data, image_type)
         except ValueError as exc:
-            message = str(exc)
-            status = 415 if "JPEG, PNG, or WebP" in message else 400
-            self._send_json(status, {"detail": message})
+            self._send_json(400, {"detail": str(exc)})
             return
 
         self._send_json(200, result)
